@@ -1,0 +1,12 @@
+.git
+.gitmodules
+node_modules
+**/node_modules
+**/.next
+**/dist
+**/.env*
+!.env.example
+data
+logs
+integrations/infinite-canvas
+AiToEarn

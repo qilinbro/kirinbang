@@ -1,0 +1,125 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kirinbang
+      POSTGRES_USER: kirinbang
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [backend]
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    networks: [backend]
+
+  migrate:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile.migrate
+    restart: "no"
+    env_file: ./apps/web/.env
+    command: ["pnpm", "exec", "prisma", "migrate", "deploy"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backend]
+
+  publisher:
+    build:
+      context: ./services/publisher
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: 8600
+      DATA_DIR: /app/data
+      LOGIN_TIMEOUT: 180
+      PUBLISHER_INTERNAL_TOKEN: ${PUBLISHER_INTERNAL_TOKEN}
+      SIGN_SERVER_URL: ""
+    volumes:
+      - publisher_data:/app/data
+    expose: ["8600"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8600/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+    networks: [backend]
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: ./apps/web/.env
+    environment:
+      PUBLISHER_URL: http://publisher:8600
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      publisher:
+        condition: service_healthy
+    expose: ["3000"]
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks: [backend]
+
+  worker:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile.worker
+    restart: unless-stopped
+    env_file: ./apps/web/.env
+    environment:
+      PUBLISHER_URL: http://publisher:8600
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    stop_grace_period: 30s
+    networks: [backend]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/kirinbang.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+    depends_on:
+      web:
+        condition: service_healthy
+    networks: [backend]
+
+volumes:
+  postgres_data:
+  redis_data:
+  publisher_data:
+
+networks:
+  backend:
+    driver: bridge

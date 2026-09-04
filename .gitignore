@@ -1,0 +1,35 @@
+# ---- 依赖与构建产物 ----
+node_modules/
+dist/
+build/
+.next/
+*.tsbuildinfo
+
+# ---- 运行数据与敏感信息（cookie、账号态一律不入库）----
+data/
+*.env
+.env
+.env.local
+.env.production
+.env.production.local
+*.pem
+*.key
+cookies*.json
+
+# ---- 上游参考源码（只读，不入库）----
+reference/
+
+# ---- 日志与临时文件 ----
+logs/
+*.log
+*.pid
+.DS_Store
+Thumbs.db
+
+# ---- 编辑器 ----
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# ---- 本地工具（Redis 便携版等）----
+.tools/

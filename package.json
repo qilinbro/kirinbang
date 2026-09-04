@@ -1,0 +1,21 @@
+{
+  "name": "kirinbang",
+  "version": "0.1.0",
+  "private": true,
+  "description": "麒麟帮 · AI 内容自动化运营平台（monorepo 根）",
+  "workspaces": [
+    "services/*",
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "build:publisher": "npm run build -w @kirinbang/publisher",
+    "dev:publisher": "npm run dev -w @kirinbang/publisher",
+    "start:publisher": "npm run start -w @kirinbang/publisher",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
