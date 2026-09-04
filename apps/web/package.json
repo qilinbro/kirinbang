@@ -1,0 +1,37 @@
+{
+  "name": "@kirinbang/web",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.15.0",
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0 --port 3000",
+    "build": "prisma generate && next build",
+    "start": "next start --hostname 0.0.0.0 --port 3000",
+    "worker": "tsx src/worker.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "typecheck": "tsc --noEmit",
+    "hash-password": "tsx scripts/hash-password.ts",
+    "db:seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "6.14.0",
+    "bcryptjs": "3.0.2",
+    "bullmq": "5.56.0",
+    "ioredis": "5.6.1",
+    "jose": "6.0.11",
+    "next": "15.5.25",
+    "pino": "9.7.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "zod": "4.0.5"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.21",
+    "@types/react": "19.1.2",
+    "@types/react-dom": "19.1.2",
+    "prisma": "6.14.0",
+    "tsx": "4.19.4",
+    "typescript": "5.8.3"
+  }
+}

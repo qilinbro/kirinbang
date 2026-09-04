@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  OPERATOR
+  REVIEWER
+}
+
+enum ContentStatus {
+  DRAFT
+  GENERATING_COPY
+  COPY_READY
+  GENERATING_ASSETS
+  RENDERING
+  REVIEW_REQUIRED
+  APPROVED
+  SCHEDULED
+  PUBLISHING
+  PUBLISHED
+  COLLECTING_METRICS
+  FAILED
+}
+
+enum JobType {
+  COPY_GENERATION
+  ASSET_GENERATION
+  VIDEO_RENDER
+  PUBLISH
+  METRICS_COLLECTION
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id           String      @id @default(uuid()) @db.Uuid
+  email        String      @unique @db.VarChar(255)
+  passwordHash String      @db.VarChar(255)
+  role         UserRole    @default(OPERATOR)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  contents     Content[]
+  auditLogs    AuditLog[]
+}
+
+model Content {
+  id          String          @id @default(uuid()) @db.Uuid
+  title       String?         @db.VarChar(200)
+  topic       String          @db.VarChar(2000)
+  body        String?         @db.Text
+  platforms   String[]        @default([])
+  status      ContentStatus   @default(DRAFT)
+  metadata    Json?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  createdById String?         @db.Uuid
+  createdBy   User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  versions    ContentVersion[]
+  jobs        TaskJob[]
+  schedules   PublishSchedule[]
+  metrics     MetricSnapshot[]
+
+  @@index([status, createdAt])
+  @@index([createdById, createdAt])
+}
+
+model ContentVersion {
+  id        String   @id @default(uuid()) @db.Uuid
+  version   Int
+  title     String?  @db.VarChar(200)
+  body      String?  @db.Text
+  input     Json?
+  output    Json?
+  createdAt DateTime @default(now())
+  contentId String   @db.Uuid
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@unique([contentId, version])
+  @@index([contentId, createdAt])
+}
+
+model TaskJob {
+  id          String    @id @default(uuid()) @db.Uuid
+  type        JobType
+  status      JobStatus @default(QUEUED)
+  externalId  String?   @unique @db.VarChar(255)
+  attempts    Int       @default(0)
+  errorCode   String?   @db.VarChar(100)
+  errorMessage String?  @db.Text
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  contentId   String?   @db.Uuid
+  content     Content?  @relation(fields: [contentId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([contentId, createdAt])
+}
+
+model PublishSchedule {
+  id          String   @id @default(uuid()) @db.Uuid
+  platform    String   @db.VarChar(50)
+  scheduledAt DateTime
+  status      String   @default("PENDING") @db.VarChar(30)
+  externalId  String?  @db.VarChar(255)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  contentId   String   @db.Uuid
+  content     Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@index([scheduledAt, status])
+  @@index([contentId, platform])
+}
+
+model SocialAccount {
+  id                String    @id @default(uuid()) @db.Uuid
+  platform          String    @db.VarChar(50)
+  accountName       String    @db.VarChar(120)
+  externalId        String?   @db.VarChar(255)
+  status            String    @default("PENDING") @db.VarChar(30)
+  credentialsCipher String?   @db.Text
+  lastSyncedAt      DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([platform, accountName])
+  @@index([platform, status])
+}
+
+model MetricSnapshot {
+  id          String   @id @default(uuid()) @db.Uuid
+  platform    String   @db.VarChar(50)
+  capturedAt  DateTime
+  views       Int      @default(0)
+  likes       Int      @default(0)
+  comments    Int      @default(0)
+  favorites   Int      @default(0)
+  followers   Int      @default(0)
+  raw         Json?
+  contentId   String   @db.Uuid
+  content     Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@unique([contentId, platform, capturedAt])
+  @@index([platform, capturedAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  action    String   @db.VarChar(100)
+  entity    String   @db.VarChar(100)
+  entityId  String?  @db.VarChar(255)
+  detail    Json?
+  ip        String?  @db.VarChar(64)
+  createdAt DateTime @default(now())
+  userId    String?  @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId, createdAt])
+  @@index([userId, createdAt])
+}
