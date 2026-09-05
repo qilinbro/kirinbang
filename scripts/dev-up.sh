@@ -69,8 +69,19 @@ else
   port_up 8090 && log "无限画布           : 启动成功 http://localhost:8090/canvas/" || log "无限画布           : 启动失败"
 fi
 
+# 7. services/video-gateway（即梦 Seedance 视频网关 :8610）
+if port_up 8610; then
+  log "video-gateway      : 已运行 (8610)"
+else
+  [ -d services/video-gateway/dist ] || (cd services/video-gateway && npm run build >/dev/null 2>&1)
+  (node services/video-gateway/dist/index.js >/tmp/kb-vg.log 2>&1 &)
+  sleep 2
+  port_up 8610 && log "video-gateway      : 启动成功 http://localhost:8610/health（即梦 Seedance 2.0）" || log "video-gateway      : 启动失败，日志：/tmp/kb-vg.log"
+fi
+
 echo ""
 log "健康检查："
 curl -s -o /dev/null -w "  web       /api/health -> %{http_code}\n" http://localhost:3000/api/health
 curl -s -o /dev/null -w "  publisher /health      -> %{http_code}\n" http://localhost:8600/health
 curl -s -o /dev/null -w "  canvas    /canvas/        -> %{http_code}\n" http://localhost:8090/canvas/
+curl -s -o /dev/null -w "  video-gw  /health      -> %{http_code}\n" http://localhost:8610/health
