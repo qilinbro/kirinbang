@@ -39,9 +39,10 @@ function newProfileDir(platform: Platform): string {
   return dir;
 }
 
-async function launchLoginBrowser(profileDir: string): Promise<BrowserContext> {
+async function launchLoginBrowser(profileDir: string, proxy?: { server: string; username?: string; password?: string }): Promise<BrowserContext> {
   return await chromium.launchPersistentContext(profileDir, {
     headless: false,
+    ...(proxy ? { proxy } : {}),
     viewport: { width: 1100, height: 800 },
     userAgent: CONFIG.userAgent,
     args: ['--disable-blink-features=AutomationControlled'],
@@ -51,10 +52,10 @@ async function launchLoginBrowser(profileDir: string): Promise<BrowserContext> {
 /**
  * 小红书扫码登录（流程对齐 AiToEarn XiaohongshuService.filterCookie）
  */
-export async function loginXiaohongshu(timeoutSec?: number): Promise<LoginResult> {
+export async function loginXiaohongshu(timeoutSec?: number, proxy?: { server: string; username?: string; password?: string }): Promise<LoginResult> {
   const timeout = (timeoutSec ?? CONFIG.loginTimeoutSec) * 1000;
   const profileDir = newProfileDir('xiaohongshu');
-  const ctx = await launchLoginBrowser(profileDir);
+  const ctx = await launchLoginBrowser(profileDir, proxy);
   const page = ctx.pages()[0] || (await ctx.newPage());
 
   try {
@@ -96,10 +97,10 @@ export async function loginXiaohongshu(timeoutSec?: number): Promise<LoginResult
 /**
  * 视频号扫码登录（流程对齐 AiToEarn ShipinhaoService.filterCookie）
  */
-export async function loginShipinhao(timeoutSec?: number): Promise<LoginResult> {
+export async function loginShipinhao(timeoutSec?: number, proxy?: { server: string; username?: string; password?: string }): Promise<LoginResult> {
   const timeout = (timeoutSec ?? CONFIG.loginTimeoutSec) * 1000;
   const profileDir = newProfileDir('shipinhao');
-  const ctx = await launchLoginBrowser(profileDir);
+  const ctx = await launchLoginBrowser(profileDir, proxy);
   const page = ctx.pages()[0] || (await ctx.newPage());
 
   try {
@@ -129,10 +130,10 @@ export async function loginShipinhao(timeoutSec?: number): Promise<LoginResult> 
  * 抖音扫码登录（流程对齐 AiToEarn DouyinService.filterCookie + filterLocalStorage）
  * 登录成功标志：sessionid + x-web-secsdk-uid cookie；同时捕获发布所需的安全密钥 localStorage。
  */
-export async function loginDouyin(timeoutSec?: number): Promise<LoginResult> {
+export async function loginDouyin(timeoutSec?: number, proxy?: { server: string; username?: string; password?: string }): Promise<LoginResult> {
   const timeout = (timeoutSec ?? CONFIG.loginTimeoutSec) * 1000;
   const profileDir = newProfileDir('douyin');
-  const ctx = await launchLoginBrowser(profileDir);
+  const ctx = await launchLoginBrowser(profileDir, proxy);
   const page = ctx.pages()[0] || (await ctx.newPage());
 
   try {
@@ -174,9 +175,10 @@ export async function loginDouyin(timeoutSec?: number): Promise<LoginResult> {
 export async function loginPlatform(
   platform: Platform,
   timeoutSec?: number,
+  proxy?: { server: string; username?: string; password?: string },
 ): Promise<LoginResult> {
-  if (platform === 'xiaohongshu') return loginXiaohongshu(timeoutSec);
-  if (platform === 'shipinhao') return loginShipinhao(timeoutSec);
-  if (platform === 'douyin') return loginDouyin(timeoutSec);
+  if (platform === 'xiaohongshu') return loginXiaohongshu(timeoutSec, proxy);
+  if (platform === 'shipinhao') return loginShipinhao(timeoutSec, proxy);
+  if (platform === 'douyin') return loginDouyin(timeoutSec, proxy);
   throw new Error('不支持的平台：' + platform);
 }

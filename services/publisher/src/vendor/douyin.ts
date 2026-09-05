@@ -22,6 +22,9 @@ export type DouyinPlatformSettingType = {
 };
 
 export class DouyinService {
+  /** 当前账号绑定的代理（由路由层注入，空=直连） */
+  public accountProxy = '';
+  setProxy(proxy: string) { this.accountProxy = proxy; return this; }
   private defaultUserAgent =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
   private loginUrl = 'https://creator.douyin.com/';

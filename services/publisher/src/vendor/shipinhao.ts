@@ -72,6 +72,9 @@ export type SphPlatformSettingType = {
 };
 
 export class ShipinhaoService {
+  /** 当前账号绑定的代理（由路由层注入，空=直连） */
+  public accountProxy = '';
+  setProxy(proxy: string) { this.accountProxy = proxy; return this; }
   private getUserInfoUrl =
     'https://channels.weixin.qq.com/cgi-bin/mmfinderassistant-bin/auth/auth_data';
   private getDashboardUrl =
@@ -245,7 +248,7 @@ export class ShipinhaoService {
       method: options.method,
       headers: options.headers,
       body: options.data,
-      proxy,
+      proxy: proxy || this.accountProxy,
       timeout: options.timeout,
     });
     return res.data;

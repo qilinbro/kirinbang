@@ -54,6 +54,9 @@ export type XHSPlatformSettingType = {
 const esec_token = 'ABrmhLmsdmsu9bCQ80qvGPN2CYSjEqwi5G1l2dirNUjaw%3D';
 
 export class XiaohongshuService {
+  /** 当前账号绑定的代理（由路由层注入，空=直连） */
+  public accountProxy = '';
+  setProxy(proxy: string) { this.accountProxy = proxy; return this; }
   private defaultUserAgent = CONFIG.userAgent;
   private loginUrl = 'https://creator.xiaohongshu.com/';
   private loginUrlHome = 'https://www.xiaohongshu.com/';
@@ -220,7 +223,7 @@ export class XiaohongshuService {
       method: options.method,
       headers: options.headers,
       body: options.data,
-      proxy,
+      proxy: proxy || this.accountProxy,
       timeout: options.timeout,
     });
     return res.data;

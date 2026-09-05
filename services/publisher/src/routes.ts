@@ -4,6 +4,8 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { loginPlatform, Platform } from './adapters/login';
 import { accountStore } from './store';
+import { proxyStore } from './proxyStore';
+import requestNet from './adapters/http';
 import { xiaohongshuService } from './vendor/xiaohongshu';
 import { shipinhaoService } from './vendor/shipinhao';
 import { douyinService } from './vendor/douyin';
@@ -14,11 +16,14 @@ export const router = Router();
 
 const loginJobs = new Map<string, { id: string; platform: Platform; status: 'waiting' | 'success' | 'failed'; account?: any; error?: string }>();
 
-function startLoginJob(platform: Platform, timeoutSec?: number) {
+function startLoginJob(platform: Platform, timeoutSec?: number, proxyId?: string) {
   const job = { id: randomUUID(), platform, status: 'waiting' as const };
   loginJobs.set(job.id, job);
-  void loginPlatform(platform, timeoutSec).then((result) => {
-    const account = accountStore.upsertByUid(platform, { uid: result.userInfo.authorId || result.userInfo.nickname, nickname: result.userInfo.nickname, avatar: result.userInfo.avatar, fansCount: result.userInfo.fansCount, cookies: result.cookies, extra: result.extra });
+  const chosenProxy = proxyStore.get(proxyId) || proxyStore.pickLeastUsed(accountStore.list().map((item) => item.proxyId || ''));
+  const playwrightProxy = chosenProxy && !proxyStore.isExpired(chosenProxy) ? { server: `http://${chosenProxy.host}:${chosenProxy.port}`, username: chosenProxy.username, password: chosenProxy.password } : undefined;
+  if (playwrightProxy) console.log(`[login] ${platform} 走代理 ${chosenProxy!.host}:${chosenProxy!.port}`);
+  void loginPlatform(platform, timeoutSec, playwrightProxy).then((result) => {
+    const account = accountStore.upsertByUid(platform, { uid: result.userInfo.authorId || result.userInfo.nickname, nickname: result.userInfo.nickname, avatar: result.userInfo.avatar, fansCount: result.userInfo.fansCount, cookies: result.cookies, extra: result.extra, proxyId: chosenProxy && !proxyStore.isExpired(chosenProxy) ? chosenProxy.id : undefined });
     loginJobs.set(job.id, { ...job, status: 'success', account: accountStore.sanitize(account) });
   }).catch((error) => loginJobs.set(job.id, { ...job, status: 'failed', error: error instanceof Error ? error.message : String(error) }));
   return job;
@@ -43,7 +48,16 @@ function requireAccount(req: Request, res: Response) {
     res.status(404).json({ success: false, error: '账号不存在' });
     return null;
   }
+  applyAccountProxy(account);
   return account;
+}
+
+/** 账号绑定的代理注入三个平台服务（空=直连） */
+function applyAccountProxy(account: { proxyId?: string }) {
+  const proxyUrl = proxyStore.urlOf(account.proxyId);
+  xiaohongshuService.setProxy(proxyUrl);
+  shipinhaoService.setProxy(proxyUrl);
+  douyinService.setProxy(proxyUrl);
 }
 
 // ---------- 基础信息 ----------
@@ -625,3 +639,62 @@ router.post(
     res.status(400).json({ success: false, error: '视频号暂仅支持评论互动' });
   }),
 );
+
+/** 代理池：列表（含使用数/过期状态） */
+router.get('/proxies', wrap(async (_req, res) => {
+  const accounts = accountStore.list();
+  const items = proxyStore.list().map((entry) => {
+    const usedBy = accounts.filter((a) => a.proxyId === entry.id).map((a) => a.nickname);
+    return { ...proxyStore.sanitize(entry), expired: proxyStore.isExpired(entry), usedBy, usedCount: usedBy.length };
+  });
+  res.json({ success: true, data: items });
+}));
+
+/** 代理池：批量导入（每行 ip|port|user|pass|expire） */
+router.post('/proxies', wrap(async (req, res) => {
+  const text = String((req.body || {}).text || '');
+  if (!text.trim()) {
+    res.status(400).json({ success: false, error: '请粘贴代理列表（ip|端口|用户|密码|到期）' });
+    return;
+  }
+  const result = proxyStore.importBatch(text);
+  res.json({ success: true, data: result });
+}));
+
+/** 代理池：移除 */
+router.delete('/proxies/:id', wrap(async (req, res) => {
+  res.json({ success: proxyStore.remove(req.params.id) });
+}));
+
+/** 代理池：连通性测试（经代理查询出口 IP） */
+router.post('/proxies/:id/test', wrap(async (req, res) => {
+  const entry = proxyStore.get(req.params.id);
+  if (!entry) {
+    res.status(404).json({ success: false, error: '代理不存在' });
+    return;
+  }
+  const url = proxyStore.urlOf(req.params.id);
+  if (!url) {
+    res.json({ success: true, data: { ip: '', error: '代理已过期' } });
+    return;
+  }
+  try {
+    const result = await requestNet({ url: 'http://ip.3322.net', proxy: url, timeout: 12000 });
+    res.json({ success: true, data: { ip: String(result.data).trim().slice(0, 90) } });
+  } catch (error) {
+    res.json({ success: true, data: { ip: '', error: error instanceof Error ? error.message : '连接失败' } });
+  }
+}));
+
+/** 账号绑定/解绑代理（proxyId 传空即解绑） */
+router.post('/accounts/:id/proxy', wrap(async (req, res) => {
+  const account = requireAccount(req, res);
+  if (!account) return;
+  const { proxyId } = req.body || {};
+  if (proxyId && !proxyStore.get(proxyId)) {
+    res.status(404).json({ success: false, error: '代理不存在' });
+    return;
+  }
+  accountStore.updateProxy(account.id, proxyId || undefined);
+  res.json({ success: true, data: { proxyId: proxyId || null } });
+}));

@@ -144,3 +144,5 @@ a.table-button{text-decoration:none;display:inline-flex;align-items:center}
 
 .account-logo.douyin{background:#e7ecf5;color:#2b3a55}
 .bind-icon.douyin{background:#e7ecf5;color:#2b3a55}
+
+.proxy-list{display:grid}.proxy-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #edf1ee}.proxy-row:last-child{border-bottom:0}.proxy-main{flex:1;display:grid;gap:5px}.proxy-main strong{font-size:12px}.proxy-main small{color:var(--muted);font-size:10px}.proxy-actions{display:flex;gap:6px;align-items:center}.proxy-actions .account-select{height:32px;font-size:11px;min-width:150px}
