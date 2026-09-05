@@ -141,3 +141,6 @@ a.table-button{text-decoration:none;display:inline-flex;align-items:center}
 .actor-item.off{opacity:.45;cursor:not-allowed}
 .interact-log{margin-top:14px;border-top:1px solid #edf1ee;padding-top:12px;display:grid;gap:7px;font-size:12px}
 .ok-line{color:#348556}.bad-line{color:#a9423b}
+
+.account-logo.douyin{background:#e7ecf5;color:#2b3a55}
+.bind-icon.douyin{background:#e7ecf5;color:#2b3a55}

@@ -4,7 +4,7 @@ import { randomUUID } from 'crypto';
 import { CONFIG } from './config';
 import { CookieLike } from './vendor/commonUtils';
 
-export type Platform = 'xiaohongshu' | 'shipinhao';
+export type Platform = 'xiaohongshu' | 'shipinhao' | 'douyin';
 export type AccountStatus = 'usable' | 'expired';
 
 export interface AccountGroup {
@@ -22,6 +22,8 @@ export interface StoredAccount {
   avatar: string;
   fansCount: number;
   cookies: CookieLike[];
+  /** 平台附加登录材料（抖音：发布所需的安全密钥 localStorage） */
+  extra?: Record<string, unknown>;
   loginTime: string;
   status: AccountStatus;
   groupId: string;
@@ -79,7 +81,7 @@ export const accountStore = {
   move(id: string, groupId: string) { return withWrite((data) => { if (!data.groups.some((group) => group.id === groupId)) return undefined; const account = data.accounts.find((item) => item.id === id); if (!account) return undefined; account.groupId = groupId; return account; }); },
   moveMany(ids: string[], groupId: string) { return withWrite((data) => { if (!data.groups.some((group) => group.id === groupId)) return { updated: [], missing: ids }; const found = new Set<string>(); for (const account of data.accounts) if (ids.includes(account.id)) { account.groupId = groupId; found.add(account.id); } return { updated: ids.filter((id) => found.has(id)), missing: ids.filter((id) => !found.has(id)) }; }); },
   removeMany(ids: string[]) { return withWrite((data) => { const selected = new Set(ids); const removed = data.accounts.filter((account) => selected.has(account.id)).map((account) => account.id); data.accounts = data.accounts.filter((account) => !selected.has(account.id)); return { removed, missing: ids.filter((id) => !removed.includes(id)) }; }); },
-  upsertByUid(platform: Platform, input: { uid: string; nickname: string; avatar?: string; fansCount?: number; cookies: CookieLike[] }): StoredAccount { return withWrite((data) => { let account = data.accounts.find((item) => item.platform === platform && item.uid === input.uid); if (!account) { account = { id: `${platform}-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`, platform, uid: input.uid, nickname: input.nickname, avatar: input.avatar || '', fansCount: input.fansCount || 0, cookies: [], loginTime: new Date().toISOString(), status: 'usable', groupId: DEFAULT_GROUP_ID }; data.accounts.push(account); } account.nickname = input.nickname; account.avatar = input.avatar || account.avatar; account.fansCount = input.fansCount ?? account.fansCount; account.cookies = input.cookies; account.loginTime = new Date().toISOString(); account.status = 'usable'; account.lastCheckError = undefined; return account; }); },
+  upsertByUid(platform: Platform, input: { uid: string; nickname: string; avatar?: string; fansCount?: number; cookies: CookieLike[]; extra?: Record<string, unknown> }): StoredAccount { return withWrite((data) => { let account = data.accounts.find((item) => item.platform === platform && item.uid === input.uid); if (!account) { account = { id: `${platform}-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`, platform, uid: input.uid, nickname: input.nickname, avatar: input.avatar || '', fansCount: input.fansCount || 0, cookies: [], loginTime: new Date().toISOString(), status: 'usable', groupId: DEFAULT_GROUP_ID }; data.accounts.push(account); } account.nickname = input.nickname; account.avatar = input.avatar || account.avatar; account.fansCount = input.fansCount ?? account.fansCount; account.cookies = input.cookies; if (input.extra) account.extra = input.extra; account.loginTime = new Date().toISOString(); account.status = 'usable'; account.lastCheckError = undefined; return account; }); },
   updateStatus(id: string, status: AccountStatus, error?: string) { return withWrite((data) => { const account = data.accounts.find((item) => item.id === id); if (!account) return undefined; account.status = status; account.lastCheckedAt = new Date().toISOString(); account.lastCheckError = error; return account; }); },
   updateCookies(id: string, cookies: CookieLike[]) { return withWrite((data) => { const account = data.accounts.find((item) => item.id === id); if (!account) return undefined; account.cookies = cookies; account.loginTime = new Date().toISOString(); account.status = 'usable'; return account; }); },
   /** 刷新账号公开信息（昵称/头像/粉丝/UID，用于 check 时补全） */

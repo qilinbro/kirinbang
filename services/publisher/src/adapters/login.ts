@@ -16,13 +16,15 @@ import { CONFIG } from '../config';
 import { CookieLike } from '../vendor/commonUtils';
 import { xiaohongshuService } from '../vendor/xiaohongshu';
 import { shipinhaoService } from '../vendor/shipinhao';
+import { douyinService } from '../vendor/douyin';
 
-export type Platform = 'xiaohongshu' | 'shipinhao';
+export type Platform = 'xiaohongshu' | 'shipinhao' | 'douyin';
 
 export interface LoginResult {
   platform: Platform;
   cookies: CookieLike[];
   userInfo: any;
+  extra?: Record<string, unknown>;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -122,11 +124,59 @@ export async function loginShipinhao(timeoutSec?: number): Promise<LoginResult> 
   }
 }
 
+
+/**
+ * 抖音扫码登录（流程对齐 AiToEarn DouyinService.filterCookie + filterLocalStorage）
+ * 登录成功标志：sessionid + x-web-secsdk-uid cookie；同时捕获发布所需的安全密钥 localStorage。
+ */
+export async function loginDouyin(timeoutSec?: number): Promise<LoginResult> {
+  const timeout = (timeoutSec ?? CONFIG.loginTimeoutSec) * 1000;
+  const profileDir = newProfileDir('douyin');
+  const ctx = await launchLoginBrowser(profileDir);
+  const page = ctx.pages()[0] || (await ctx.newPage());
+
+  try {
+    await page.goto('https://creator.douyin.com/');
+    const deadline = Date.now() + timeout;
+    let cookies: any[] = [];
+    while (Date.now() < deadline) {
+      cookies = await ctx.cookies();
+      const ok = cookies.some((c) => c.name.includes('sessionid')) && cookies.some((c) => c.name.includes('x-web-secsdk-uid'));
+      if (ok) break;
+      await sleep(2000);
+    }
+    const hasLogin = cookies.some((c) => c.name.includes('sessionid'));
+    if (!hasLogin) throw new Error('登录超时：未在规定时间内完成扫码');
+
+    // 捕获发布所需的安全密钥（最多再等 20s 生成）
+    const lsDeadline = Date.now() + 20000;
+    let extra: Record<string, unknown> | undefined;
+    while (Date.now() < lsDeadline) {
+      const ready = await page.evaluate(() =>
+        (globalThis as any).localStorage['security-sdk/s_sdk_crypt_sdk'] !== undefined &&
+        (globalThis as any).localStorage['security-sdk/s_sdk_sign_data_key/web_protect'] !== undefined,
+      ).catch(() => false);
+      if (ready) {
+        const crypt = await page.evaluate(() => (globalThis as any).localStorage['security-sdk/s_sdk_crypt_sdk']);
+        const protect = await page.evaluate(() => (globalThis as any).localStorage['security-sdk/s_sdk_sign_data_key/web_protect']);
+        extra = { localStorage: { 'security-sdk/s_sdk_crypt_sdk': crypt, 'security-sdk/s_sdk_sign_data_key/web_protect': protect } };
+        break;
+      }
+      await sleep(1500);
+    }
+    const userInfo = await douyinService.getUserInfo(cookies as any);
+    return { platform: 'douyin', cookies: cookies as CookieLike[], userInfo, extra };
+  } finally {
+    await ctx.close().catch(() => {});
+  }
+}
+
 export async function loginPlatform(
   platform: Platform,
   timeoutSec?: number,
 ): Promise<LoginResult> {
   if (platform === 'xiaohongshu') return loginXiaohongshu(timeoutSec);
   if (platform === 'shipinhao') return loginShipinhao(timeoutSec);
+  if (platform === 'douyin') return loginDouyin(timeoutSec);
   throw new Error('不支持的平台：' + platform);
 }

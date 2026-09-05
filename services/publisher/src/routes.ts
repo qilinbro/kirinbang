@@ -6,6 +6,7 @@ import { loginPlatform, Platform } from './adapters/login';
 import { accountStore } from './store';
 import { xiaohongshuService } from './vendor/xiaohongshu';
 import { shipinhaoService } from './vendor/shipinhao';
+import { douyinService } from './vendor/douyin';
 import { CONFIG } from './config';
 import { randomUUID } from 'crypto';
 
@@ -17,7 +18,7 @@ function startLoginJob(platform: Platform, timeoutSec?: number) {
   const job = { id: randomUUID(), platform, status: 'waiting' as const };
   loginJobs.set(job.id, job);
   void loginPlatform(platform, timeoutSec).then((result) => {
-    const account = accountStore.upsertByUid(platform, { uid: result.userInfo.authorId || result.userInfo.nickname, nickname: result.userInfo.nickname, avatar: result.userInfo.avatar, fansCount: result.userInfo.fansCount, cookies: result.cookies });
+    const account = accountStore.upsertByUid(platform, { uid: result.userInfo.authorId || result.userInfo.nickname, nickname: result.userInfo.nickname, avatar: result.userInfo.avatar, fansCount: result.userInfo.fansCount, cookies: result.cookies, extra: result.extra });
     loginJobs.set(job.id, { ...job, status: 'success', account: accountStore.sanitize(account) });
   }).catch((error) => loginJobs.set(job.id, { ...job, status: 'failed', error: error instanceof Error ? error.message : String(error) }));
   return job;
@@ -32,6 +33,7 @@ const wrap =
 function getService(platform: Platform) {
   if (platform === 'xiaohongshu') return xiaohongshuService;
   if (platform === 'shipinhao') return shipinhaoService;
+  if (platform === 'douyin') return douyinService;
   throw new Error('不支持的平台：' + platform);
 }
 
@@ -69,6 +71,14 @@ router.get(
           needSignServer: false,
           available: true,
         },
+        {
+          id: 'douyin',
+          name: '抖音',
+          capabilities: ['dashboard'],
+          needSignServer: false,
+          available: true,
+          note: '作品/评论/发布待移植（上游 AiToEarn 抖音模块含发布链路）',
+        },
       ],
       // 不向调用方暴露内部验签服务地址。
       signServerConfigured: Boolean(CONFIG.signServerUrl),
@@ -86,7 +96,7 @@ router.post(
   '/accounts/login',
   wrap(async (req, res) => {
     const { platform, timeoutSec } = req.body || {};
-    if (platform !== 'xiaohongshu' && platform !== 'shipinhao') {
+    if (platform !== 'xiaohongshu' && platform !== 'shipinhao' && platform !== 'douyin') {
       res.status(400).json({ success: false, error: 'platform 必须是 xiaohongshu 或 shipinhao' });
       return;
     }
@@ -273,6 +283,10 @@ router.get(
         cover: note.cover?.url_default || note.cover?.url || '',
       }));
       res.json({ success: true, data });
+      return;
+    }
+    if (account.platform === 'douyin') {
+      res.json({ success: true, data: [] });
       return;
     }
     const result = await shipinhaoService.getPostList(account.cookies, { pageNo: page || 1, pageSize: 20 });
@@ -503,6 +517,10 @@ router.get(
         subCommentCount: item.sub_comment_count ?? item.subCommentCount ?? 0,
       }));
       res.json({ success: true, data });
+      return;
+    }
+    if (account.platform === 'douyin') {
+      res.json({ success: true, data: [] });
       return;
     }
     if (!exportId) {
