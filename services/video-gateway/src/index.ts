@@ -104,11 +104,14 @@ app.post('/v1/videos', upload.any(), async (req, res) => {
     ];
 
     // 参考图（首帧/尾帧/多图参考）
+    // role 数组是 Seedance 2.0 的参考图语义；1.0 Pro 等旧模型不认该参数（报 content.role not valid），退化为普通首帧图
+    const supportsRole = /seedance-2/.test(model);
     const files = (req.files as Express.Multer.File[] | undefined) || [];
     for (const file of files) {
       if (file.fieldname === 'video[]' || file.fieldname === 'audio[]') continue; // v1 暂不透传视频/音频参考
-      const role =
-        file.fieldname === 'first_frame'
+      const role = !supportsRole
+        ? undefined
+        : file.fieldname === 'first_frame'
           ? ['first_frame']
           : file.fieldname === 'last_frame'
             ? ['last_frame']
