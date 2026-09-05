@@ -104,24 +104,16 @@ app.post('/v1/videos', upload.any(), async (req, res) => {
     ];
 
     // 参考图（首帧/尾帧/多图参考）
-    // Agent Plan 当前不接受 content.role；普通方舟的 Seedance 2.0 才尝试发送。
-    const supportsRole = /seedance-2/.test(model) && !/\/api\/plan\/v3\/?$/.test(CONFIG.arkBaseUrl);
+    // 注：role 数组（Seedance 2.0 参考图语义）在 api/v3 与 plan/v3 端点实测均报 content.role not valid，
+    // 统一退化为普通 image_url 参考图（首张默认充当首帧）；下方 invalidRole 重试为兜底保险
     const files = (req.files as Express.Multer.File[] | undefined) || [];
     for (const file of files) {
       if (file.fieldname === 'video[]' || file.fieldname === 'audio[]') continue; // v1 暂不透传视频/音频参考
-      const role = !supportsRole
-        ? undefined
-        : file.fieldname === 'first_frame'
-          ? ['first_frame']
-          : file.fieldname === 'last_frame'
-            ? ['last_frame']
-            : undefined;
       content.push({
         type: 'image_url',
         image_url: {
           url: `data:${file.mimetype || 'image/png'};base64,${file.buffer.toString('base64')}`,
         },
-        ...(role ? { role } : {}),
       });
     }
 

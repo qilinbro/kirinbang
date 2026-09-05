@@ -8,7 +8,7 @@ import { getContentQueue } from "@/lib/queue";
 import { generateVideoSchema } from "@/lib/validation";
 
 /** 生成视频：组装 persona 参考图 + 口播稿提示词 → video-gateway（即梦 Seedance） */
-const GENERATABLE = ["COPY_READY", "VIDEO_READY", "IN_REVIEW", "DRAFT"];
+const GENERATABLE = ["COPY_READY", "VIDEO_READY", "IN_REVIEW", "DRAFT", "FAILED"];
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
     const requestId = getRequestId(request);
