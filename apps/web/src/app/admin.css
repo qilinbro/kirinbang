@@ -146,3 +146,9 @@ a.table-button{text-decoration:none;display:inline-flex;align-items:center}
 .bind-icon.douyin{background:#e7ecf5;color:#2b3a55}
 
 .proxy-list{display:grid}.proxy-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #edf1ee}.proxy-row:last-child{border-bottom:0}.proxy-main{flex:1;display:grid;gap:5px}.proxy-main strong{font-size:12px}.proxy-main small{color:var(--muted);font-size:10px}.proxy-actions{display:flex;gap:6px;align-items:center}.proxy-actions .account-select{height:32px;font-size:11px;min-width:150px}
+
+.egress-banner{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;padding:11px 14px;border:1px solid #cfe3d6;border-radius:6px;background:#f0f7f2;margin-bottom:14px}
+.egress-banner b{font-size:13px;color:#2f6b4b}
+.egress-banner small{color:#69786e;font-size:10px}
+.egress-banner.warn{border-color:#e6d5b8;background:#fbf5e8}
+.egress-banner.warn b{color:#9a6d1f}

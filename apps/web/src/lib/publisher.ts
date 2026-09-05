@@ -10,7 +10,7 @@ const allowedRoutes = [
     /^accounts\/bulk-(group|check)$/,
     /^accounts\/bulk$/,
     /^accounts\/[^/]+$/,
-    /^accounts\/[^/]+\/(check|dashboard|statistics|works|comments)$/,
+    /^accounts\/[^/]+\/(check|dashboard|statistics|works|comments|egress-ip)$/,
     /^accounts\/[^/]+\/works\/[^/]+\/(like|collect)$/,
     /^proxy\/check$/,
     /^interact$/,

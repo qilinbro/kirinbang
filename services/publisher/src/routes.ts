@@ -633,7 +633,8 @@ router.post(
         body.content,
         body.targetCommentId ? { commentId: body.targetCommentId } : {},
       );
-      res.json({ success: true, data: result });
+      const egress = await requestNet({ url: 'http://ip.3322.net', proxy: proxyStore.urlOf(actor.proxyId), timeout: 10000 }).then((x) => String(x.data).trim()).catch(() => '');
+      res.json({ success: true, data: result, egressIp: egress });
       return;
     }
     res.status(400).json({ success: false, error: '视频号暂仅支持评论互动' });
@@ -697,4 +698,18 @@ router.post('/accounts/:id/proxy', wrap(async (req, res) => {
   }
   accountStore.updateProxy(account.id, proxyId || undefined);
   res.json({ success: true, data: { proxyId: proxyId || null } });
+}));
+
+/** 账号当前出口 IP（评论/互动实际使用的 IP；绑定代理=代理出口，否则=服务器直连出口） */
+router.get('/accounts/:id/egress-ip', wrap(async (req, res) => {
+  const account = requireAccount(req, res);
+  if (!account) return;
+  const proxyUrl = proxyStore.urlOf(account.proxyId);
+  try {
+    const result = await requestNet({ url: 'http://ip.3322.net', proxy: proxyUrl, timeout: 12000 });
+    const proxy = proxyStore.get(account.proxyId);
+    res.json({ success: true, data: { ip: String(result.data).trim(), proxied: Boolean(proxyUrl), proxyHost: proxy ? proxy.host + ':' + proxy.port : null } });
+  } catch (error) {
+    res.json({ success: true, data: { ip: '', proxied: Boolean(proxyUrl), proxyHost: null, error: error instanceof Error ? error.message : '查询失败' } });
+  }
 }));
