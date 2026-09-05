@@ -769,8 +769,8 @@ export class XiaohongshuService {
       throw new Error('创建作品失败,失败原因:' + createRes.msg || '未知');
     }
 
-    if (this.callback) this.callback(80, '发布完成，正在查询结果...');
-    const worksList = await this.getWorks(cookieString);
+        if (this.callback) this.callback(80, '发布完成，正在查询结果...');
+        const worksList = await this.getWorks(cookieString, 0, cookie_a1 || '');
     const works = worksList.data.data.notes.find((v: any) => v.id === createRes.data.id);
     return {
       shareLink: `https://www.xiaohongshu.com/explore/${createRes.data.id}?xsec_token=${works!.xsec_token}&xsec_source=${works!.xsec_source}`,
@@ -936,10 +936,10 @@ export class XiaohongshuService {
     }).then((r) => r.data);
   }
 
-  // 获取作品列表（自己已发布）
-  async getWorks(cookie: string, page: number = 0) {
+  // 获取作品列表（自己已发布）。a1 为当前账号 cookie 中的 a1 值（验签依赖）
+  async getWorks(cookie: string, page: number = 0, a1?: string) {
     const url = `/web_api/sns/v5/creator/note/user/posted?tab=0&page=${page}`;
-    const reverseRes: any = await this.getReverseResult({ url, a1: cookie });
+    const reverseRes: any = await this.getReverseResult({ url, a1: a1 || '' });
     return await requestNet<any>({
       url: `https://edith.xiaohongshu.com${url}`,
       headers: {

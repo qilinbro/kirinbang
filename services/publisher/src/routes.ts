@@ -227,7 +227,7 @@ router.get(
   }),
 );
 
-/** 作品列表 */
+/** 作品列表（跨平台统一结构：id/title/time/likes/comments/readCount[/xsecToken]） */
 router.get(
   '/accounts/:id/works',
   wrap(async (req, res) => {
@@ -236,15 +236,38 @@ router.get(
     const page = parseInt((req.query.page as string) || '0', 10);
     if (account.platform === 'xiaohongshu') {
       const cookieString = account.cookies.map((c) => `${c.name}=${c.value}`).join('; ');
-      const result = await xiaohongshuService.getWorks(cookieString, page);
-      res.json({ success: true, data: result?.data?.data?.notes ?? [] });
+      const a1 = account.cookies.find((c) => c.name === 'a1')?.value || '';
+      const result = await xiaohongshuService.getWorks(cookieString, page, a1);
+      // v5 接口结构：{code, success, data:{notes:[...]}}；兼容旧双层 data.data
+      const notes = result?.data?.notes ?? result?.data?.data?.notes ?? [];
+      const data = notes.map((note: any) => ({
+        id: note.id,
+        title: note.display_title || note.show_title || '小红书笔记',
+        time: note.time || undefined,
+        likes: note.likes ?? note.interact_info?.liked ?? 0,
+        comments: note.comments_count ?? note.commentCount ?? 0,
+        readCount: note.view_count,
+        xsecToken: note.xsec_token || '',
+      }));
+      res.json({ success: true, data });
       return;
     }
-    const result = await shipinhaoService.getPostList(account.cookies, {
-      pageNo: page,
-      pageSize: 20,
-    });
-    res.json({ success: true, data: result?.list ?? [] });
+    const result = await shipinhaoService.getPostList(account.cookies, { pageNo: page || 1, pageSize: 20 });
+    const list: any[] = result?.list ?? [];
+    const data = list.map((work) => ({
+      id: work.objectId || '',
+      title:
+        work.desc?.objectDesc?.description ||
+        work.desc?.description ||
+        (typeof work.desc === 'string' ? work.desc : '') ||
+        '视频号作品',
+      time: work.createTime ? new Date(work.createTime * 1000).toISOString() : undefined,
+      likes: work.likeCount ?? 0,
+      comments: work.commentCount ?? 0,
+      readCount: work.readCount,
+      forwardCount: work.forwardCount,
+    }));
+    res.json({ success: true, data });
   }),
 );
 
@@ -256,13 +279,13 @@ router.get('/accounts/:id/statistics', wrap(async (req, res) => {
 
 router.post('/accounts/:id/works/:workId/like', wrap(async (req, res) => {
   const account = requireAccount(req, res); if (!account) return;
-  if (account.platform !== 'xiaohongshu' || !CONFIG.signServerUrl) { res.status(409).json({ success: false, error: '当前平台不支持点赞或验签服务未配置' }); return; }
+  if (account.platform !== 'xiaohongshu') { res.status(409).json({ success: false, error: '当前平台不支持点赞' }); return; }
   res.json({ success: true, data: await xiaohongshuService.likeNote(account.cookies, req.params.workId) });
 }));
 
 router.post('/accounts/:id/works/:workId/collect', wrap(async (req, res) => {
   const account = requireAccount(req, res); if (!account) return;
-  if (account.platform !== 'xiaohongshu' || !CONFIG.signServerUrl) { res.status(409).json({ success: false, error: '当前平台不支持收藏或验签服务未配置' }); return; }
+  if (account.platform !== 'xiaohongshu') { res.status(409).json({ success: false, error: '当前平台不支持收藏' }); return; }
   res.json({ success: true, data: await xiaohongshuService.shoucangNote(account.cookies, req.params.workId) });
 }));
 
