@@ -128,3 +128,8 @@ a.button{height:38px;padding:0 16px;border-radius:6px;background:#edf3ef;color:#
 .work-modal-foot small{color:var(--muted);font-size:10px}
 .work-modal-foot>div{display:flex;gap:8px}
 a.table-button{text-decoration:none;display:inline-flex;align-items:center}
+
+/* ===== 作品行左侧封面缩略图 ===== */
+.work-row{display:flex;align-items:center;gap:14px}
+.work-cover{width:56px;height:74px;border-radius:5px;object-fit:cover;flex-shrink:0;background:#eef1ef;border:1px solid #edf1ee}
+.work-cover.empty{display:grid;place-items:center;color:#a8b3ab;font-size:16px;font-weight:800;background:#f3f6f3}
