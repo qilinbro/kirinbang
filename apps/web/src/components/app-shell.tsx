@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { Bot } from "lucide-react";
+import styles from "./app-shell.module.css";
 
 import { api } from "@/lib/client";
 
@@ -10,6 +12,7 @@ type NavBadge = { review?: number; scheduled?: number; leads?: number };
 
 const NAV: Array<{ group: string; items: Array<{ href: string; label: string; icon: string; badge?: keyof NavBadge }> }> = [
     { group: "", items: [{ href: "/dashboard", label: "总览", icon: "▦" }] },
+    { group: "AI 工具", items: [{ href: "/deepseek-harness", label: "DeepSeek Harness", icon: <Bot size={18} aria-hidden="true" /> }] },
     {
         group: "内容中心",
         items: [
@@ -25,12 +28,14 @@ const NAV: Array<{ group: string; items: Array<{ href: string; label: string; ic
         items: [
             { href: "/accounts", label: "账号管理", icon: "◎" },
             { href: "/insights", label: "数据洞察", icon: "⌁" },
+            { href: "/downloader", label: "视频下载", icon: "↓" },
         ],
     },
     { group: "系统", items: [{ href: "/settings", label: "设置", icon: "⚙" }] },
 ];
 
 const PAGE_TITLES: Array<[string, string]> = [
+    ["/deepseek-harness", "DeepSeek Harness"],
     ["/dashboard", "总览"],
     ["/topics", "选题库"],
     ["/creation", "内容任务"],
@@ -40,6 +45,7 @@ const PAGE_TITLES: Array<[string, string]> = [
     ["/leads", "客户中心"],
     ["/accounts", "账号管理"],
     ["/insights", "数据洞察"],
+    ["/downloader", "视频解析下载"],
     ["/settings", "设置"],
 ];
 
@@ -75,7 +81,7 @@ export function AppShell({ children, email, role }: { children: ReactNode; email
     const title = PAGE_TITLES.find(([prefix]) => pathname.startsWith(prefix))?.[1] || "内容获客系统";
 
     return (
-        <div className="app-shell">
+        <div className={`app-shell ${styles.shell}`}>
             <aside className="sidebar">
                 <div className="brand-row">
                     <div className="logo small-logo">麒</div>
@@ -92,7 +98,7 @@ export function AppShell({ children, email, role }: { children: ReactNode; email
                                 const active = pathname === item.href || pathname.startsWith(item.href + "/");
                                 const count = item.badge ? badge[item.badge] || 0 : 0;
                                 return (
-                                    <Link key={item.href} className={active ? "active" : ""} href={item.href}>
+                                    <Link key={item.href} className={active ? "active" : ""} href={item.href} aria-current={active ? "page" : undefined}>
                                         <span>{item.icon}</span>
                                         {item.label}
                                         {count > 0 ? <em className="nav-badge">{count}</em> : null}

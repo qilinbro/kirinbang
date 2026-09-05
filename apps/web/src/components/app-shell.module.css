@@ -1,0 +1,54 @@
+.shell :global(.sidebar) {
+    overflow-y: auto;
+}
+
+.shell :global(.sidebar nav a) {
+    height: auto;
+    min-height: 42px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+    overflow-wrap: anywhere;
+}
+
+.shell :global(.sidebar nav a span) {
+    flex-shrink: 0;
+}
+
+.shell :global(.sidebar nav a svg) {
+    display: block;
+}
+
+@media (max-width: 800px) {
+    .shell :global(.sidebar) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .shell :global(.brand-row), .shell :global(.brand-row > div:last-child) {
+        display: flex;
+    }
+
+    .shell :global(.brand-row > div:last-child) {
+        flex-direction: column;
+    }
+
+    .shell :global(.nav-section) {
+        min-width: 0;
+        margin-top: 12px;
+    }
+
+    .shell :global(.nav-group-label) {
+        letter-spacing: 0;
+    }
+
+    .shell :global(.sidebar nav) {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+
+    .shell :global(.sidebar nav a) {
+        flex: 0 1 auto;
+        min-width: 0;
+        min-height: 38px;
+        font-size: 12px;
+    }
+}

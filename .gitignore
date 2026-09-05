@@ -33,3 +33,6 @@ Thumbs.db
 
 # ---- 本地工具（Redis 便携版等）----
 .tools/
+
+# dsh 本地服务配置（含访问 token）
+apps/web/harness.config.json

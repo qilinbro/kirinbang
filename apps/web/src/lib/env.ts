@@ -23,6 +23,8 @@ const envSchema = z.object({
     VIDEO_POLL_TIMEOUT_MS: z.coerce.number().int().min(60000).max(30 * 60 * 1000).default(15 * 60 * 1000),
     // worker 发布前把视频下载到该目录（需与 publisher 容器共享卷），publisher 按 filePath 读取
     PUBLISH_FILES_DIR: z.string().min(1).default("/tmp/kirinbang-publish"),
+    DOWNLOADER_URL: z.string().url().default("http://127.0.0.1:8620"),
+    DOWNLOADER_INTERNAL_TOKEN: z.string().min(1).optional(),
 });
 
 let cached: z.infer<typeof envSchema> | undefined;
@@ -50,6 +52,8 @@ export function getEnv() {
             VIDEO_POLL_INTERVAL_MS: process.env.VIDEO_POLL_INTERVAL_MS,
             VIDEO_POLL_TIMEOUT_MS: process.env.VIDEO_POLL_TIMEOUT_MS,
             PUBLISH_FILES_DIR: process.env.PUBLISH_FILES_DIR,
+            DOWNLOADER_URL: process.env.DOWNLOADER_URL,
+            DOWNLOADER_INTERNAL_TOKEN: process.env.DOWNLOADER_INTERNAL_TOKEN,
         });
     }
     return cached;
