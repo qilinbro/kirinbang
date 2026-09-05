@@ -98,13 +98,70 @@ router.get('/accounts/login/:jobId', wrap(async (req, res) => {
   res.json({ success: true, data: job });
 }));
 
-/** 账号列表 */
-router.get(
-  '/accounts',
-  wrap(async (_req, res) => {
-    res.json({ success: true, data: accountStore.list().map(accountStore.sanitize) });
-  }),
-);
+router.get('/account-groups', wrap(async (_req, res) => {
+  res.json({ success: true, data: accountStore.groups() });
+}));
+
+router.post('/account-groups', wrap(async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  if (!name || name.length > 80) { res.status(400).json({ success: false, error: '分组名称必须是 1-80 个字符' }); return; }
+  res.status(201).json({ success: true, data: accountStore.createGroup(name) });
+}));
+
+router.patch('/account-groups/:id', wrap(async (req, res) => {
+  const name = req.body?.name === undefined ? undefined : String(req.body.name).trim();
+  if (name !== undefined && (!name || name.length > 80)) { res.status(400).json({ success: false, error: '分组名称必须是 1-80 个字符' }); return; }
+  const group = accountStore.updateGroup(req.params.id, { name, rank: typeof req.body?.rank === 'number' ? req.body.rank : undefined });
+  if (!group) { res.status(404).json({ success: false, error: '分组不存在' }); return; }
+  res.json({ success: true, data: group });
+}));
+
+router.delete('/account-groups/:id', wrap(async (req, res) => {
+  if (req.params.id === 'default') { res.status(409).json({ success: false, error: '默认分组不可删除' }); return; }
+  const ok = accountStore.removeGroup(req.params.id);
+  if (!ok) { res.status(404).json({ success: false, error: '分组不存在' }); return; }
+  res.json({ success: true });
+}));
+
+router.get('/accounts', wrap(async (req, res) => {
+  const query = req.query as Record<string, string | undefined>;
+  const page = Math.max(1, Number(query.page || 1));
+  const pageSize = Math.min(100, Math.max(1, Number(query.pageSize || 20)));
+  const sort = ['nickname', 'fansCount', 'loginTime', 'lastCheckedAt'].includes(query.sort || '') ? query.sort! : 'loginTime';
+  const order = query.order === 'asc' ? 1 : -1;
+  const filtered = accountStore.list().filter((account) => (!query.search || `${account.nickname} ${account.uid}`.toLowerCase().includes(query.search.toLowerCase())) && (!query.platform || account.platform === query.platform) && (!query.groupId || account.groupId === query.groupId) && (!query.status || account.status === query.status)).sort((a, b) => { const left = String((a as any)[sort] || ''); const right = String((b as any)[sort] || ''); return left.localeCompare(right) * order; });
+  const items = filtered.slice((page - 1) * pageSize, page * pageSize).map(accountStore.sanitize);
+  res.json({ success: true, data: { items, page, pageSize, total: filtered.length, hasMore: page * pageSize < filtered.length, groups: accountStore.groups() } });
+}));
+
+router.patch('/accounts/:id/group', wrap(async (req, res) => {
+  const account = accountStore.move(req.params.id, String(req.body?.groupId || ''));
+  if (!account) { res.status(404).json({ success: false, error: '账号或分组不存在' }); return; }
+  res.json({ success: true, data: accountStore.sanitize(account) });
+}));
+
+router.post('/accounts/bulk-group', wrap(async (req, res) => {
+  if (!Array.isArray(req.body?.accountIds) || req.body.accountIds.length > 100) { res.status(400).json({ success: false, error: 'accountIds 必须是最多 100 个账号' }); return; }
+  const result = accountStore.moveMany(req.body.accountIds.map(String), String(req.body.groupId || ''));
+  res.json({ success: true, data: result });
+}));
+
+router.delete('/accounts/bulk', wrap(async (req, res) => {
+  if (!Array.isArray(req.body?.accountIds) || req.body.accountIds.length > 100) { res.status(400).json({ success: false, error: 'accountIds 必须是最多 100 个账号' }); return; }
+  res.json({ success: true, data: accountStore.removeMany(req.body.accountIds.map(String)) });
+}));
+
+router.post('/accounts/bulk-check', wrap(async (req, res) => {
+  if (!Array.isArray(req.body?.accountIds) || req.body.accountIds.length > 50) { res.status(400).json({ success: false, error: 'accountIds 必须是最多 50 个账号' }); return; }
+  const results: any[] = [];
+  const ids = req.body.accountIds.map(String);
+  for (let index = 0; index < ids.length; index += 2) {
+    const batch = ids.slice(index, index + 2);
+    results.push(...await Promise.all(batch.map(async (id) => { const account = accountStore.get(id); if (!account) return { accountId: id, valid: false, error: '账号不存在' }; try { const valid = await getService(account.platform).checkLoginStatus(account.cookies); accountStore.updateStatus(id, valid ? 'usable' : 'expired'); return { accountId: id, valid, status: valid ? 'usable' : 'expired' }; } catch (error) { const message = error instanceof Error ? error.message.slice(0, 120) : '平台请求失败'; accountStore.updateStatus(id, 'expired', message); return { accountId: id, valid: false, status: 'expired', error: message }; } })));
+  }
+  res.json({ success: true, data: { items: results } });
+}));
+
 
 /** 账号详情 */
 router.get(
@@ -172,7 +229,25 @@ router.get(
   }),
 );
 
-// ---------- 发布 ----------
+router.get('/accounts/:id/statistics', wrap(async (req, res) => {
+  const account = requireAccount(req, res); if (!account) return;
+  const result = await getService(account.platform).getDashboardFunc(account.cookies);
+  res.json({ success: true, data: result.data });
+}));
+
+router.post('/accounts/:id/works/:workId/like', wrap(async (req, res) => {
+  const account = requireAccount(req, res); if (!account) return;
+  if (account.platform !== 'xiaohongshu' || !CONFIG.signServerUrl) { res.status(409).json({ success: false, error: '当前平台不支持点赞或验签服务未配置' }); return; }
+  res.json({ success: true, data: await xiaohongshuService.likeNote(account.cookies, req.params.workId) });
+}));
+
+router.post('/accounts/:id/works/:workId/collect', wrap(async (req, res) => {
+  const account = requireAccount(req, res); if (!account) return;
+  if (account.platform !== 'xiaohongshu' || !CONFIG.signServerUrl) { res.status(409).json({ success: false, error: '当前平台不支持收藏或验签服务未配置' }); return; }
+  res.json({ success: true, data: await xiaohongshuService.shoucangNote(account.cookies, req.params.workId) });
+}));
+
+
 
 /**
  * 视频发布

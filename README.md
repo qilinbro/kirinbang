@@ -11,8 +11,8 @@ kirinbang/                  # monorepo（npm workspaces）
 │   ├── INTEGRATION-AITOEARN.md    # 发布引擎集成说明 + API 参考
 │   └── 技术选型调研与组合方案.md
 ├── apps/
-│   ├── web/                # 正式管理端（Next.js + Prisma/PG + BullMQ，开发中）
-│   └── console/            # 运营控制台（静态 UI 原型）
+│   ├── web/                # 正式控制台（Next.js + Prisma/PG + BullMQ）
+│   └── console/            # 已下线的历史静态原型（仅供参考）
 ├── services/
 │   └── publisher/          # ★ 多平台托管发布引擎（小红书/视频号，移植自 AiToEarn MIT）
 ├── packages/               # 内部共享库（@kirinbang/*，暂空）
@@ -33,9 +33,14 @@ npm run build:publisher && npm start:publisher  # http://127.0.0.1:8600
 
 环境要求：Node.js ≥ 20；扫码登录需桌面环境（弹出浏览器展示二维码）。
 
-## 控制台原型预览
+## 控制台
 
-直接打开 `apps/console/index.html`（静态原型，无构建）。
+正式控制台已收敛到 `apps/web`，当前仅保留两个真实入口：
+
+- 无限画布：`http://localhost:8090/canvas/`
+- 账号管理：`http://localhost:3000/accounts`
+
+页面不再使用静态演示账号、指标或任务数据。publisher 不可用时，账号页会显示明确的离线状态，不以 mock 数据替代。
 
 ## 本地部署（已完成，Windows）
 
@@ -43,7 +48,7 @@ npm run build:publisher && npm start:publisher  # http://127.0.0.1:8600
 |---|---|
 | web 管理端 | http://localhost:3000（管理员 `admin@kirinbang.local`） |
 | publisher 发布引擎 | http://localhost:8600/health |
-| console 原型 | http://localhost:8090 |
+| console 原型 | http://localhost:8090/canvas/（无限画布） |
 
 ```bash
 bash scripts/dev-up.sh      # 一键启动（幂等）

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 静态托管 apps/console 原型 + 灵感画布（/canvas/）。
+ * 仅托管 infinite-canvas 的生产构建产物（/canvas/）。
  * 画布来自 integrations/infinite-canvas 的生产构建产物（见 scripts/README.md 构建命令）。
  * 用法：node scripts/serve-console.js [port]   默认 8090
  */

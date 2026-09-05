@@ -70,6 +70,7 @@ services:
     env_file: ./apps/web/.env
     environment:
       PUBLISHER_URL: http://publisher:8600
+      PUBLISHER_INTERNAL_TOKEN: ${PUBLISHER_INTERNAL_TOKEN}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -93,6 +94,7 @@ services:
     env_file: ./apps/web/.env
     environment:
       PUBLISHER_URL: http://publisher:8600
+      PUBLISHER_INTERNAL_TOKEN: ${PUBLISHER_INTERNAL_TOKEN}
     depends_on:
       migrate:
         condition: service_completed_successfully

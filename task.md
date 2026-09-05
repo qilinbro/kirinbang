@@ -214,7 +214,7 @@ kirinbang/                        # monorepo 根（npm workspaces）
 - [ ] S1-A3 嵌入模式适配：画布在 iframe 内的布局自适应（移动/桌面）、主题跟随控制台
 
 **B. 画布卖房场景配置**
-- [ ] S1-B1 画布配置页接入生成后端：LLM（文案）+ 生图 + 视频模型（OpenAI-compatible，建议指向自部署 one-api/new-api 网关统一计费）
+- [x] S1-B1 生成后端已接入 runapi.to 网关（2026-09-04，密钥存 apps/web/.env 与画布本地存储，不入库）：后端 LLM（gpt-5.5 文案）✅实测可用；后端 VISION（智谱 glm-4v-flash 免费视觉，env 新增 VISION_* 字段）✅实测可用；画布双渠道：runapi（4 个 GPT + gpt-image-2）、智谱（glm-4v-flash 视觉）；✅ gpt-image-2 生图实测可用（2026-09-04 上游已开通定价，1024×1024 生成验证通过）；画布新增即梦渠道（火山方舟 seedream-4-0，key 有效但账号未开通模型，待方舟控制台激活）；**Seedance 2.0 视频已接入**：新建 `services/video-gateway`（:8610，画布 /videos 格式 ↔ 方舟异步任务接口转换，已实测链路通，待账号开通 doubao-seedance-2-0-260128）；渠道模型修正为 doubao-seedance-2-0-260128 + doubao-seedance-1-0-pro-250528（1.0 Pro 账号可见、开通即用）。全渠道配置已导出为可导入文件 `.tools/canvas-config.json`（含密钥，gitignored；画布配置页「导入配置」一键迁移到任意浏览器）
 - [ ] S1-B2 预置「卖房内容工厂」示例画布（JSON，走画布「导入画布」功能）：节点流 = 房源信息 → 卖点提炼 → 多平台文案（小红书图文稿 / 视频号口播稿）→ 封面生图 → 视频生成
 - [ ] S1-B3 提示词库预置卖房类提示词模板：房源种草文案、避坑指南、学区/通勤/按揭计算口播、封面图提示词、带看房视频脚本
 
