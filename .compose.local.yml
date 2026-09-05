@@ -1,0 +1,13 @@
+services:
+  web:
+    ports:
+      - "3200:3000"
+  publisher:
+    image: kirinbang-publisher-local
+    build:
+      context: ./services/publisher
+      dockerfile: Dockerfile
+      target: build
+    command: ["node", "dist/index.js"]
+    ports:
+      - "18600:8600"

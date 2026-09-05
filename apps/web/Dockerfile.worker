@@ -11,6 +11,6 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json next-env.d.ts
 COPY prisma ./prisma
 COPY src ./src
 COPY scripts ./scripts
-RUN pnpm exec prisma generate
+RUN node_modules/.bin/prisma generate
 USER node
 CMD ["node_modules/.bin/tsx", "src/worker.ts"]
