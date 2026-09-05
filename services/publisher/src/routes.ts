@@ -214,7 +214,7 @@ router.delete(
   }),
 );
 
-/** 账号数据看板 query: startDate / endDate (YYYY-MM-DD) */
+/** 账号数据看板 query: startDate / endDate (YYYY-MM-DD)；默认返回近7日聚合 + 每日明细 */
 router.get(
   '/accounts/:id/dashboard',
   wrap(async (req, res) => {
@@ -222,8 +222,29 @@ router.get(
     if (!account) return;
     const service = getService(account.platform);
     const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
-    const result = await service.getDashboardFunc(account.cookies, startDate, endDate);
-    res.json({ success: true, data: result.data });
+    const toDay = (date: Date) => {
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    };
+    const start = startDate || toDay(new Date(Date.now() - 6 * 86400000));
+    const end = endDate || toDay(new Date());
+    const result = await service.getDashboardFunc(account.cookies, start, end);
+    // SPH 的 date 字段是日索引（如"37"），统一替换为区间内的真实日期
+    const daily: any[] = (result?.data ?? []).map((row: any, index: number) => ({
+      ...row,
+      date: /^\d{4}-\d{2}-\d{2}$/.test(String(row.date)) ? row.date : toDay(new Date(new Date(start).getTime() + index * 86400000)),
+    }));
+    const num = (value: unknown) => Number(value) || 0;
+    const summary = {
+      fans: account.fansCount || 0,
+      views: daily.reduce((sum, row) => sum + num(row.bofang), 0),
+      likes: daily.reduce((sum, row) => sum + num(row.dianzan), 0),
+      comments: daily.reduce((sum, row) => sum + num(row.pinglun), 0),
+      newFans: daily.reduce((sum, row) => sum + num(row.zhangfen), 0),
+      days: daily.length,
+      range: `${start} ~ ${end}`,
+    };
+    res.json({ success: true, data: { summary, daily } });
   }),
 );
 
@@ -472,7 +493,16 @@ router.get(
         id: noteId,
         xsec_token: xsecToken || '',
       });
-      res.json({ success: true, data: result?.data?.comments ?? [] });
+      const xhsList: any[] = result?.data?.comments ?? [];
+      const data = xhsList.map((item: any) => ({
+        id: String(item.id ?? ''),
+        nickname: item.user_info?.nickname || item.user?.nickname || '用户',
+        content: item.content || item.text || '',
+        likeCount: item.like_count ?? item.likeCount ?? 0,
+        time: item.create_time || item.time || undefined,
+        subCommentCount: item.sub_comment_count ?? item.subCommentCount ?? 0,
+      }));
+      res.json({ success: true, data });
       return;
     }
     if (!exportId) {
@@ -480,7 +510,17 @@ router.get(
       return;
     }
     const result = await shipinhaoService.getCommentList(account.cookies, exportId);
-    res.json({ success: true, data: result?.commentList ?? result });
+    // SPH 返回 {comment:[...], commentCount}；归一化字段供前端统一渲染
+    const list: any[] = Array.isArray(result) ? result : result?.comment || result?.commentList || [];
+    const data = list.map((item: any) => ({
+      id: String(item.commentId ?? item.id ?? ''),
+      nickname: item.commentNickname || item.user_info?.nickname || item.user?.nickname || '用户',
+      content: item.commentContent || item.content || item.text || '',
+      likeCount: item.commentLikeCount ?? item.like_count ?? 0,
+      time: item.commentCreatetime ? new Date(Number(item.commentCreatetime) * 1000).toISOString() : item.create_time || undefined,
+      subCommentCount: item.levelTwoComment?.length ?? 0,
+    }));
+    res.json({ success: true, data });
   }),
 );
 
