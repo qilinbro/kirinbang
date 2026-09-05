@@ -49,6 +49,8 @@ function requireAccount(req: Request, res: Response) {
 router.get(
   '/platforms',
   wrap(async (_req, res) => {
+    // 绑定/登录态检查只依赖 cookie（无需验签），available 始终为 true；
+    // 验签仅影响小红书的作品列表/看板/发布等平台 API 调用，通过 signServerConfigured 单独告知。
     res.json({
       success: true,
       data: [
@@ -57,7 +59,8 @@ router.get(
           name: '小红书',
           capabilities: ['video', 'image', 'dashboard', 'works', 'comment', 'like'],
           needSignServer: true,
-          available: Boolean(CONFIG.signServerUrl),
+          available: true,
+          signServerConfigured: Boolean(CONFIG.signServerUrl),
         },
         {
           id: 'shipinhao',
