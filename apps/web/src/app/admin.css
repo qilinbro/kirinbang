@@ -44,9 +44,9 @@
 .mini-main strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mini-main small{color:var(--muted);font-size:10px}
 .tone-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#89919a;box-shadow:0 0 0 3px #89919a17}
-.tone-dot.green{background:#429161;box-shadow:0 0 0 3px #42916118}.tone-dot.purple{background:#7d6abb;box-shadow:0 0 0 3px #7d6abb18}.tone-dot.orange{background:#d98b4b;box-shadow:0 0 0 3px #d98b4b18}.tone-dot.red{background:#c64d46;box-shadow:0 0 0 3px #c64d4615}
+.tone-dot.green{background:#429161;box-shadow:0 0 0 3px #42916118}.tone-dot.purple{background:#7d6abb;box-shadow:0 0 0 3px #7d6abb18}.tone-dot.orange{background:#d98b4b;box-shadow:0 0 0 3px #d98b4b18}.tone-dot.red{background:#c64d46;box-shadow:0 0 0 3px #c64d4615}.tone-dot.blue{background:#4d7fc1;box-shadow:0 0 0 3px #4d7fc115}
 .status-chip{padding:4px 9px;border-radius:11px;font-size:10px;font-style:normal;font-weight:700;white-space:nowrap}
-.status-chip.gray{background:#eef1ef;color:#75817a}.status-chip.green{background:#e9f4ec;color:#35814f}.status-chip.purple{background:#f0edfb;color:#6f5bb0}.status-chip.orange{background:#fbf0e5;color:#b06f33}.status-chip.red{background:#fdeeec;color:#a9423b}
+.status-chip.gray{background:#eef1ef;color:#75817a}.status-chip.green{background:#e9f4ec;color:#35814f}.status-chip.purple{background:#f0edfb;color:#6f5bb0}.status-chip.orange{background:#fbf0e5;color:#b06f33}.status-chip.red{background:#fdeeec;color:#a9423b}.status-chip.blue{background:#e9f0fb;color:#3f6cb0}
 .create-panel{margin-bottom:18px}
 .field-label{display:block;color:#526158;font-size:11px;font-weight:700;margin-bottom:8px}
 .topic-input{width:100%;border:1px solid #ccd8cf;border-radius:6px;padding:12px;font:inherit;font-size:13px;resize:vertical;outline:none;background:#fff}

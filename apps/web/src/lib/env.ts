@@ -18,6 +18,11 @@ const envSchema = z.object({
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(2),
     PUBLISHER_URL: z.string().url().default("http://127.0.0.1:8600"),
     PUBLISHER_INTERNAL_TOKEN: z.string().min(1).optional(),
+    VIDEO_GATEWAY_URL: z.string().url().default("http://127.0.0.1:8610"),
+    VIDEO_POLL_INTERVAL_MS: z.coerce.number().int().min(2000).max(60000).default(10000),
+    VIDEO_POLL_TIMEOUT_MS: z.coerce.number().int().min(60000).max(30 * 60 * 1000).default(15 * 60 * 1000),
+    // worker 发布前把视频下载到该目录（需与 publisher 容器共享卷），publisher 按 filePath 读取
+    PUBLISH_FILES_DIR: z.string().min(1).default("/tmp/kirinbang-publish"),
 });
 
 let cached: z.infer<typeof envSchema> | undefined;
@@ -41,6 +46,10 @@ export function getEnv() {
             WORKER_CONCURRENCY: process.env.WORKER_CONCURRENCY,
             PUBLISHER_URL: process.env.PUBLISHER_URL,
             PUBLISHER_INTERNAL_TOKEN: process.env.PUBLISHER_INTERNAL_TOKEN,
+            VIDEO_GATEWAY_URL: process.env.VIDEO_GATEWAY_URL,
+            VIDEO_POLL_INTERVAL_MS: process.env.VIDEO_POLL_INTERVAL_MS,
+            VIDEO_POLL_TIMEOUT_MS: process.env.VIDEO_POLL_TIMEOUT_MS,
+            PUBLISH_FILES_DIR: process.env.PUBLISH_FILES_DIR,
         });
     }
     return cached;

@@ -7,31 +7,113 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ============ 用户与审计（保留） ============
+
 enum UserRole {
   ADMIN
   OPERATOR
   REVIEWER
 }
 
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @db.VarChar(255)
+  role         UserRole @default(OPERATOR)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  createdTasks  ContentTask[]
+  createdTopics Topic[]
+  assignedLeads Lead[]
+  auditLogs     AuditLog[]
+
+  @@index([role])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  action    String   @db.VarChar(100)
+  entity    String   @db.VarChar(100)
+  entityId  String?  @db.VarChar(255)
+  detail    Json?
+  ip        String?  @db.VarChar(64)
+  createdAt DateTime @default(now())
+  userId    String?  @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId, createdAt])
+  @@index([userId, createdAt])
+}
+
+// ============ 系统 1：内容生产中心 ============
+
+// 选题池
+model Topic {
+  id          String    @id @default(uuid()) @db.Uuid
+  title       String    @db.VarChar(500)
+  note        String?   @db.Text
+  platforms   String[]  @default([])
+  status      String    @default("OPEN") @db.VarChar(30) // OPEN | USED | ARCHIVED
+  source      String?   @db.VarChar(100) // manual | dailyhot | agent
+  createdById String?   @db.Uuid
+  createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  tasks       ContentTask[]
+
+  @@index([status, createdAt])
+}
+
+// 8 态状态机：
+// DRAFT -> COPY_GENERATING -> COPY_READY -> VIDEO_GENERATING -> VIDEO_READY
+//        -> IN_REVIEW -> APPROVED -> PUBLISHED（任一步可 -> FAILED）
 enum ContentStatus {
   DRAFT
-  GENERATING_COPY
+  COPY_GENERATING
   COPY_READY
-  GENERATING_ASSETS
-  RENDERING
-  REVIEW_REQUIRED
+  VIDEO_GENERATING
+  VIDEO_READY
+  IN_REVIEW
   APPROVED
-  SCHEDULED
-  PUBLISHING
   PUBLISHED
-  COLLECTING_METRICS
   FAILED
+}
+
+model ContentTask {
+  id          String        @id @default(uuid()) @db.Uuid
+  title       String?       @db.VarChar(200)
+  topicText   String        @db.VarChar(2000)
+  body        String?       @db.Text // 正文/口播稿（当前版本）
+  hashtags    String[]      @default([])
+  platforms   String[]      @default([])
+  status      ContentStatus @default(DRAFT)
+  versions    Json[]        @default([]) // [{version,title,body,input,output,createdAt}]
+  metadata    Json?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdById String?       @db.Uuid
+  createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  topicId     String?  @db.Uuid
+  topic       Topic?   @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  personaId   String?  @db.Uuid
+  persona     Persona? @relation(fields: [personaId], references: [id], onDelete: SetNull)
+
+  jobs         TaskJob[]
+  videos       VideoAsset[]
+  publishTasks PublishTask[]
+  metrics      MetricSnapshot[]
+  leads        Lead[]
+
+  @@index([status, createdAt])
+  @@index([createdById, createdAt])
+  @@index([personaId])
 }
 
 enum JobType {
   COPY_GENERATION
-  ASSET_GENERATION
-  VIDEO_RENDER
+  VIDEO_GENERATION
   PUBLISH
   METRICS_COLLECTION
 }
@@ -44,87 +126,92 @@ enum JobStatus {
   CANCELLED
 }
 
-model User {
-  id           String      @id @default(uuid()) @db.Uuid
-  email        String      @unique @db.VarChar(255)
-  passwordHash String      @db.VarChar(255)
-  role         UserRole    @default(OPERATOR)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  contents     Content[]
-  auditLogs    AuditLog[]
-}
-
-model Content {
-  id          String          @id @default(uuid()) @db.Uuid
-  title       String?         @db.VarChar(200)
-  topic       String          @db.VarChar(2000)
-  body        String?         @db.Text
-  platforms   String[]        @default([])
-  status      ContentStatus   @default(DRAFT)
-  metadata    Json?
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-  createdById String?         @db.Uuid
-  createdBy   User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  versions    ContentVersion[]
-  jobs        TaskJob[]
-  schedules   PublishSchedule[]
-  metrics     MetricSnapshot[]
-
-  @@index([status, createdAt])
-  @@index([createdById, createdAt])
-}
-
-model ContentVersion {
-  id        String   @id @default(uuid()) @db.Uuid
-  version   Int
-  title     String?  @db.VarChar(200)
-  body      String?  @db.Text
-  input     Json?
-  output    Json?
-  createdAt DateTime @default(now())
-  contentId String   @db.Uuid
-  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
-
-  @@unique([contentId, version])
-  @@index([contentId, createdAt])
-}
-
 model TaskJob {
-  id          String    @id @default(uuid()) @db.Uuid
-  type        JobType
-  status      JobStatus @default(QUEUED)
-  externalId  String?   @unique @db.VarChar(255)
-  attempts    Int       @default(0)
-  errorCode   String?   @db.VarChar(100)
-  errorMessage String?  @db.Text
-  startedAt   DateTime?
-  finishedAt  DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  contentId   String?   @db.Uuid
-  content     Content?  @relation(fields: [contentId], references: [id], onDelete: SetNull)
+  id           String    @id @default(uuid()) @db.Uuid
+  type         JobType
+  status       JobStatus @default(QUEUED)
+  externalId   String?   @unique @db.VarChar(255)
+  attempts     Int       @default(0)
+  errorCode    String?   @db.VarChar(100)
+  errorMessage String?   @db.Text
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  contentTaskId String?  @db.Uuid
+  contentTask  ContentTask? @relation(fields: [contentTaskId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
-  @@index([contentId, createdAt])
+  @@index([contentTaskId, createdAt])
 }
 
-model PublishSchedule {
+// ============ 系统 2：数字人工厂 ============
+
+model Persona {
   id          String   @id @default(uuid()) @db.Uuid
-  platform    String   @db.VarChar(50)
-  scheduledAt DateTime
-  status      String   @default("PENDING") @db.VarChar(30)
-  externalId  String?  @db.VarChar(255)
+  name        String   @db.VarChar(120)
+  avatarUrl   String?  @db.VarChar(1000) // 参考图（first_frame 素材）
+  voice       String?  @db.VarChar(120) // 音色标识（预留）
+  style       String?  @db.VarChar(500) // 表达风格
+  industry    String?  @db.VarChar(200) // 行业
+  positioning String?  @db.VarChar(500) // 账号定位/人设
+  notes       String?  @db.Text
+  status      String   @default("ACTIVE") @db.VarChar(30) // ACTIVE | ARCHIVED
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  contentId   String   @db.Uuid
-  content     Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  tasks       ContentTask[]
 
-  @@index([scheduledAt, status])
-  @@index([contentId, platform])
+  @@index([status, createdAt])
 }
 
+// ============ 视频资产 ============
+
+model VideoAsset {
+  id             String      @id @default(uuid()) @db.Uuid
+  provider       String      @default("video-gateway") @db.VarChar(50)
+  externalTaskId String?     @db.VarChar(255)
+  prompt         String?     @db.Text
+  url            String?     @db.VarChar(2000)
+  durationSec    Int?
+  size           String?     @db.VarChar(30)
+  status         String      @default("QUEUED") @db.VarChar(30) // QUEUED | GENERATING | READY | FAILED
+  error          String?     @db.Text
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  contentTaskId  String      @db.Uuid
+  contentTask    ContentTask @relation(fields: [contentTaskId], references: [id], onDelete: Cascade)
+  publishTasks   PublishTask[]
+
+  @@index([contentTaskId, createdAt])
+  @@index([status, createdAt])
+}
+
+// ============ 系统 3：发布管理 ============
+
+model PublishTask {
+  id                  String      @id @default(uuid()) @db.Uuid
+  platform            String      @db.VarChar(50) // xiaohongshu | shipinhao
+  publisherAccountId  String      @db.VarChar(255) // services/publisher 侧账号 id
+  videoAssetId        String?     @db.Uuid
+  videoAsset          VideoAsset? @relation(fields: [videoAssetId], references: [id], onDelete: SetNull)
+  title               String?     @db.VarChar(200)
+  body                String?     @db.Text
+  coverUrl            String?     @db.VarChar(1000)
+  scheduledAt         DateTime
+  status              String      @default("PENDING") @db.VarChar(30) // PENDING | PUBLISHING | PUBLISHED | FAILED | CANCELLED
+  externalPublishId   String?     @db.VarChar(255)
+  publishRecord       Json?
+  error               String?     @db.Text
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  contentTaskId       String      @db.Uuid
+  contentTask         ContentTask @relation(fields: [contentTaskId], references: [id], onDelete: Cascade)
+
+  @@index([scheduledAt, status])
+  @@index([contentTaskId, platform])
+}
+
+// publisher 侧账号的镜像（展示/统计用；真实登录态在 publisher 的 data/ 中）
 model SocialAccount {
   id                String    @id @default(uuid()) @db.Uuid
   platform          String    @db.VarChar(50)
@@ -141,33 +228,73 @@ model SocialAccount {
 }
 
 model MetricSnapshot {
-  id          String   @id @default(uuid()) @db.Uuid
-  platform    String   @db.VarChar(50)
-  capturedAt  DateTime
-  views       Int      @default(0)
-  likes       Int      @default(0)
-  comments    Int      @default(0)
-  favorites   Int      @default(0)
-  followers   Int      @default(0)
-  raw         Json?
-  contentId   String   @db.Uuid
-  content     Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  id            String      @id @default(uuid()) @db.Uuid
+  platform      String      @db.VarChar(50)
+  capturedAt    DateTime
+  views         Int         @default(0)
+  likes         Int         @default(0)
+  comments      Int         @default(0)
+  favorites     Int         @default(0)
+  followers     Int         @default(0)
+  raw           Json?
+  contentTaskId String      @db.Uuid
+  contentTask   ContentTask @relation(fields: [contentTaskId], references: [id], onDelete: Cascade)
 
-  @@unique([contentId, platform, capturedAt])
+  @@unique([contentTaskId, platform, capturedAt])
   @@index([platform, capturedAt])
 }
 
-model AuditLog {
-  id        String   @id @default(uuid()) @db.Uuid
-  action    String   @db.VarChar(100)
-  entity    String   @db.VarChar(100)
-  entityId  String?  @db.VarChar(255)
-  detail    Json?
-  ip        String?  @db.VarChar(64)
-  createdAt DateTime @default(now())
-  userId    String?  @db.Uuid
-  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+// ============ 系统 4：客户线索 CRM ============
 
-  @@index([entity, entityId, createdAt])
-  @@index([userId, createdAt])
+enum LeadStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  WON
+  LOST
+}
+
+model Lead {
+  id              String     @id @default(uuid()) @db.Uuid
+  name            String     @db.VarChar(120)
+  phone           String?    @db.VarChar(30)
+  sourcePlatform  String?    @db.VarChar(50)
+  sourceContentId String?    @db.Uuid
+  sourceContent   ContentTask? @relation(fields: [sourceContentId], references: [id], onDelete: SetNull)
+  status          LeadStatus @default(NEW)
+  note            String?    @db.Text
+  assigneeId      String?    @db.Uuid
+  assignee        User?      @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  lastContactedAt DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  conversations   Conversation[]
+
+  @@index([status, createdAt])
+  @@index([assigneeId])
+  @@index([sourceContentId])
+}
+
+model Conversation {
+  id        String   @id @default(uuid()) @db.Uuid
+  channel   String   @default("manual") @db.VarChar(50) // manual | dm_xhs | dm_sph（预留私信抓取）
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  leadId    String   @db.Uuid
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  messages  Message[]
+
+  @@index([leadId, updatedAt])
+}
+
+model Message {
+  id             String       @id @default(uuid()) @db.Uuid
+  direction      String       @db.VarChar(20) // inbound | outbound
+  content        String       @db.Text
+  occurredAt     DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  conversationId String       @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, occurredAt])
 }

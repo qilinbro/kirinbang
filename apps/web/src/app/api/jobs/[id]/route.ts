@@ -9,7 +9,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     try {
         await requireSession();
         const { id } = await context.params;
-        const job = await db.taskJob.findUnique({ where: { id }, include: { content: { select: { id: true, title: true, status: true } } } });
+        const job = await db.taskJob.findUnique({ where: { id }, include: { contentTask: { select: { id: true, title: true, status: true } } } });
         if (!job) return jsonError("任务不存在", 404, requestId);
         return NextResponse.json({ data: job }, { headers: { "x-request-id": requestId } });
     } catch (error) {

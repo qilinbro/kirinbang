@@ -1,13 +1,14 @@
-# AI 内容自动化运营平台 — 开发计划与项目规范（task.md）
+# 内容获客系统 — 开发计划与项目规范（task.md）
 
 > 项目代号：kirinbang（麒麟帮）
-> 文档版本：v2.3（2026-09-04）
+> 文档版本：v3.0（2026-09-05）
 > 版本历史：
 > - v1.0：全自研方案（16~20 周）
 > - v2.0：改为「成熟开源项目组合 + 自建编排层」（10~12 周）
 > - v2.1：集成 AiToEarn 多平台托管能力 → `services/publisher` 发布引擎
 > - v2.2：项目框架规范化（monorepo 标准布局 + 「项目规范」章节）
-> - v2.3：**立项专项 S1「卖房场景 · 画布驱动文案与视频生成」**（见第四章），文案/视频生成统一走无限画布并整合进控制台
+> - v2.3：专项 S1「卖房场景 · 画布驱动文案与视频生成」立项（**v3.0 起归档，Canvas 降级**）
+> - v3.0：**定位重构为「内容获客系统」**（详见第十二章与 `docs/architecture-v3.md`）：四大系统（内容生产中心 / 数字人工厂 / 发布管理 / 客户线索 CRM），先平台化再 Agent；schema 重设计（Prisma v2）
 
 > **本文档双重身份**：① 项目计划与进度（勾选框即进度表）；② 项目规范（第二章为强制约定，所有新代码/新目录必须遵守）。
 
@@ -16,12 +17,13 @@
 ## 一、项目概述
 
 ### 1.1 一句话目标
-组装一套「选题 → 文案 → 视频 → 剪辑 → 多平台托管发布 → 数据回收」全链路自动化的自媒体运营平台，首批对接 **小红书、微信视频号**，预留抖音/B站/快手扩展。
+把现有人工运营 SOP（豆包出提示词 → 即梦数字人视频 → 人工发布 → 私信转化 → Excel 管客户）数字化，形成**内容获客系统** = 内容生产 + 多平台分发 + 私域承接 + 销售线索管理。首批对接**小红书、微信视频号**，预留抖音/B站/快手扩展。
 
-### 1.2 建设策略
-- **引擎层**：部署成熟开源项目 / 移植上游代码（视频生产、发布、爬数据）
-- **编排层**：自建轻量胶水层，把各引擎串成流水线
-- **前端**：先复用各项目自带 WebUI 与静态原型，后期统一正式前端
+### 1.2 建设策略（v3.0 调整）
+- **先平台化**：把 Excel + 人工流程搬进系统（四系统 CRUD），再叠加 Agent 自动化（半自动 → 全自动）
+- **引擎层**：成熟开源项目 / 移植上游代码（发布已就绪；视频走即梦 Seedance 网关）
+- **编排层**：自建轻量胶水层（apps/web + BullMQ worker）
+- **Canvas 降级**：无限画布仅作为创作辅助工具 tab，不再投入；未来方向是 Workflow 可视化只读视图
 
 ---
 
@@ -158,7 +160,7 @@ kirinbang/                        # monorepo 根（npm workspaces）
   内容状态机 schema 已落 prisma 迁移）——后续 Phase 2 在此推进
 
 **待办（近期，按序）：**
-- [ ] **专项 S1：卖房场景 · 画布驱动的文案与视频生成（详见第四章，v2.3 立项，下一个开工项）**
+- [ ] **v3.0 重构收尾（M1–M3 已完成 ✅ 2026-09-05，详见第十二章 + `docs/architecture-v3.md`）**：四系统平台化——数据模型重设计 → API/Worker → 前端接真实数据 → 数字人闭环
 - [ ] publisher 真机验证：扫码登录 → 真实发布（账号管理已全量就绪：双平台可绑定✅、登录 job 实测通过✅、详情页看板/作品/评论互动齐备✅；待用户扫码绑定真实账号）
 - [x] 自建小红书验签 ✅2026-09-05 提前完成：本地签名器（Playwright 页面内 _webmsxyw）为主、远程服务为备；实测真实账号登录态/资料/看板全通（作者公共验签服务已失效，弃用）
 - [x] 抖音已移植（绑定/检查/资料/看板/话题 ✅ 2026-09-05；发布与作品/评论接口待补）；快手 / B站 待移植
@@ -184,7 +186,7 @@ kirinbang/                        # monorepo 根（npm workspaces）
 
 ---
 
-## 四、专项 S1：卖房场景 · 画布驱动的文案与视频生成（2026-09-04 立项）
+## 四、专项 S1：卖房场景 · 画布驱动的文案与视频生成（2026-09-04 立项，**v3.0 起归档**：Canvas 降级为辅助工具，未完成条目不再推进；已完成成果保留在 /creation 工具 tab 与 video-gateway）
 
 ### 4.1 目标与决策
 
@@ -418,11 +420,42 @@ kirinbang/                        # monorepo 根（npm workspaces）
 
 ## 十一、后续迭代方向（暂不排期）
 
-- 评论自动回复 / 私信管理（publisher 已具备评论 API 基础）
-- 数字人口播视频
+- 评论自动回复 / 私信管理（publisher 已具备评论 API 基础；两平台 vendor 均无 DM 能力，需新工程）
 - 多租户 SaaS 化
-- AI Agent 自主决策闭环（数据→策略→选题→发布全自动）
 - 对标商业产品：蚁小二功能对齐
+
+---
+
+## 十二、v3.0 内容获客系统重构（2026-09-05 立项，进行中）
+
+> 架构详见 `docs/architecture-v3.md`。四系统：① 内容生产中心 ② 数字人工厂 ③ 发布管理 ④ 客户线索 CRM。
+> 三阶段：平台化（本阶段）→ 半自动 Agent → 全自动。
+> 关键决策：Canvas 降级为辅助工具；CRM 第一阶段人工录入；数字人直奔即梦自动生成（先 spike 验证方舟数字人接口，无则走 Seedance 参考图降级链路）；Prisma schema 重设计（DB 无生产数据，直接 migrate reset）。
+
+### M0 — 定位与文档（0.5 天）
+- [x] task.md 升级 v3.0（定位、四系统、S1 归档）
+- [x] `docs/architecture-v3.md`：四系统边界、ER 概览、复用/弃用清单
+
+### M1 — 数据模型重设计（Prisma v2，1~2 天）✅ 2026-09-05
+- [x] 新 schema：Topic / ContentTask（8 态状态机 + versions Json）/ Persona / VideoAsset / PublishTask / Lead / Conversation / Message；User / AuditLog / SocialAccount / MetricSnapshot / TaskJob 保留
+- [x] `migrate reset` 验证 + seed（管理员账号）
+
+### M2 — 后端 API + Worker（3~4 天）
+- [x] spike：方舟 Seedance 无独立数字人接口；官方路径为**即梦 OmniHuman 1.0/1.5**（即梦 CV API，docs 85621：单图 + 音频 → 口型同步口播视频，前置「主体识别」步骤），M4 需在 video-gateway 增加 OmniHuman 通道 + TTS 音频生成（2026-09-05）
+- [x] API：topics / content-tasks（状态机流转）/ personas / video-assets / publish-tasks / leads（CRUD+状态流转）/ dashboard/summary 改口径
+- [x] worker：保留 copy-generation；新增 video-generation（persona 参考图+口播稿 → video-gateway → 轮询 → VideoAsset）；新增 publish（到点调 publisher /publish/video 回写记录，视频下载到 PUBLISH_FILES_DIR 共享目录）
+
+### M3 — 前端接真实 API（3~4 天）✅ 2026-09-05
+- [x] 删除 sample-data 空壳，dashboard/topics/creation/review/publishing 接新 API（tsc + next build + 本地冒烟全通过）
+- [x] 新增 /personas 数字人管理、/leads 客户中心（列表+详情+状态流转+聊天人工录入）；/creation/[id] 任务详情页（文案修订/视频生成/发布排期/job 记录）
+- [x] app-shell 导航改：总览 / 内容中心 / 数字人工厂 / 账号管理 / 客户中心 / 数据洞察 / 设置；徽标改轮询 /api/dashboard/summary
+
+### M4 — 数字人自动生成 + 收尾（视 spike 结果）
+- [ ] video-gateway 扩展数字人参数（avatar/voice/script）
+- [ ] 真机闭环：选 Persona + 选题 → 自动成片 → 进发布队列
+- [ ] 发布真机验证 + MetricSnapshot 回采
+
+**验收**：录选题 → 生成文案 →（数字人）生成视频 → 审核 → 定时发布 → 线索录入与跟进，全程系统内走通。
 
 ---
 

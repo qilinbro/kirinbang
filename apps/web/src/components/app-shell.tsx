@@ -2,21 +2,24 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-type NavBadge = { review?: number; scheduled?: number };
+import { api } from "@/lib/client";
+
+type NavBadge = { review?: number; scheduled?: number; leads?: number };
 
 const NAV: Array<{ group: string; items: Array<{ href: string; label: string; icon: string; badge?: keyof NavBadge }> }> = [
-    { group: "", items: [{ href: "/dashboard", label: "总览工作台", icon: "▦" }] },
+    { group: "", items: [{ href: "/dashboard", label: "总览", icon: "▦" }] },
     {
-        group: "内容生产管线",
+        group: "内容中心",
         items: [
-            { href: "/topics", label: "① 选题库", icon: "✦" },
-            { href: "/creation", label: "② 文案 · 视频创作", icon: "▤" },
-            { href: "/review", label: "③ 内容审核", icon: "☑", badge: "review" },
-            { href: "/publishing", label: "④ 定时发布", icon: "□", badge: "scheduled" },
+            { href: "/topics", label: "选题库", icon: "✦" },
+            { href: "/creation", label: "内容任务", icon: "▤" },
+            { href: "/review", label: "内容审核", icon: "☑", badge: "review" },
+            { href: "/publishing", label: "定时发布", icon: "□", badge: "scheduled" },
         ],
     },
+    { group: "获客", items: [{ href: "/personas", label: "数字人工厂", icon: "☺" }, { href: "/leads", label: "客户中心", icon: "◍", badge: "leads" }] },
     {
         group: "运营",
         items: [
@@ -28,23 +31,40 @@ const NAV: Array<{ group: string; items: Array<{ href: string; label: string; ic
 ];
 
 const PAGE_TITLES: Array<[string, string]> = [
-    ["/dashboard", "总览工作台"],
+    ["/dashboard", "总览"],
     ["/topics", "选题库"],
-    ["/creation", "文案 · 视频创作"],
+    ["/creation", "内容任务"],
     ["/review", "内容审核"],
     ["/publishing", "定时发布"],
+    ["/personas", "数字人工厂"],
+    ["/leads", "客户中心"],
     ["/accounts", "账号管理"],
     ["/insights", "数据洞察"],
     ["/settings", "设置"],
 ];
 
-/** 空壳模式：徽标为示例值，后端接入后改为轮询 /api/dashboard/summary */
-const SHELL_BADGE: NavBadge = { review: 1, scheduled: 3 };
-
 export function AppShell({ children, email, role }: { children: ReactNode; email: string; role: string }) {
     const pathname = usePathname();
     const router = useRouter();
-    const [badge] = useState<NavBadge>(SHELL_BADGE);
+    const [badge, setBadge] = useState<NavBadge>({});
+
+    useEffect(() => {
+        let cancelled = false;
+        const load = async () => {
+            try {
+                const summary = await api<{ pendingReview: number; newLeads: number; upcoming: unknown[] }>("/api/dashboard/summary");
+                if (!cancelled) setBadge({ review: summary.pendingReview, scheduled: summary.upcoming.length, leads: summary.newLeads });
+            } catch {
+                /* 未登录或服务异常时由页面层处理，这里保持静默 */
+            }
+        };
+        void load();
+        const timer = window.setInterval(load, 30000);
+        return () => {
+            cancelled = true;
+            window.clearInterval(timer);
+        };
+    }, []);
 
     async function logout() {
         await fetch("/api/auth/logout", { method: "POST" });
@@ -52,7 +72,7 @@ export function AppShell({ children, email, role }: { children: ReactNode; email
         router.refresh();
     }
 
-    const title = PAGE_TITLES.find(([prefix]) => pathname.startsWith(prefix))?.[1] || "内容工作台";
+    const title = PAGE_TITLES.find(([prefix]) => pathname.startsWith(prefix))?.[1] || "内容获客系统";
 
     return (
         <div className="app-shell">
@@ -61,7 +81,7 @@ export function AppShell({ children, email, role }: { children: ReactNode; email
                     <div className="logo small-logo">麒</div>
                     <div>
                         <strong>麒麟帮</strong>
-                        <small>房产内容工作台</small>
+                        <small>内容获客系统</small>
                     </div>
                 </div>
                 {NAV.map((section, index) => (
@@ -94,7 +114,7 @@ export function AppShell({ children, email, role }: { children: ReactNode; email
                         <span>麒麟帮</span>
                         <b>{title}</b>
                     </div>
-                    <div className="service-hint"><i />空壳模式 · 示例数据 · API 待接入</div>
+                    <div className="service-hint"><i />内容生产 · 多平台分发 · 私域承接</div>
                 </header>
                 {children}
             </section>
