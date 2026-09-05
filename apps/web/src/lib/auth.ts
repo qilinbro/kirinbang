@@ -13,6 +13,10 @@ function secretKey() {
     return new TextEncoder().encode(getEnv().AUTH_SECRET);
 }
 
+function useSecureCookies() {
+    return new URL(getEnv().APP_ORIGIN).protocol === "https:";
+}
+
 export async function hashPassword(password: string) {
     return bcrypt.hash(password, 12);
 }
@@ -34,7 +38,7 @@ export async function setSessionCookie(token: string) {
     const store = await cookies();
     store.set(getEnv().AUTH_COOKIE_NAME, token, {
         httpOnly: true,
-        secure: getEnv().NODE_ENV === "production",
+        secure: useSecureCookies(),
         sameSite: "lax",
         path: "/",
         maxAge,
@@ -43,7 +47,7 @@ export async function setSessionCookie(token: string) {
 
 export async function clearSessionCookie() {
     const store = await cookies();
-    store.set(getEnv().AUTH_COOKIE_NAME, "", { httpOnly: true, expires: new Date(0), sameSite: "lax", path: "/" });
+    store.set(getEnv().AUTH_COOKIE_NAME, "", { httpOnly: true, secure: useSecureCookies(), expires: new Date(0), sameSite: "lax", path: "/" });
 }
 
 export async function readSession() {

@@ -2,11 +2,17 @@ import { getEnv } from "./env";
 
 const allowedRoutes = [
     /^platforms$/,
+    /^account-groups$/,
+    /^account-groups\/[^/]+$/,
     /^accounts$/,
     /^accounts\/login$/,
     /^accounts\/login\/[^/]+$/,
+    /^accounts\/bulk-(group|check)$/,
+    /^accounts\/bulk$/,
     /^accounts\/[^/]+$/,
-    /^accounts\/[^/]+\/(check|dashboard|works|comments)$/,
+    /^accounts\/[^/]+\/(check|dashboard|statistics|works|comments)$/,
+    /^accounts\/[^/]+\/works\/[^/]+\/(like|collect)$/,
+    /^proxy\/check$/,
     /^xhs\/topics$/,
     /^sph\/mix-list$/,
     /^publish\/(video|image)$/,

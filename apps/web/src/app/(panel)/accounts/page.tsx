@@ -1,132 +1,50 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-type Account = { id: string; platform: string; uid: string; nickname: string; avatar?: string; fansCount: number; status: string; loginTime: string; cookieCount: number };
+type Account = { id: string; platform: string; uid: string; nickname: string; avatar?: string; fansCount: number; status: string; loginTime: string; lastCheckedAt?: string; groupId: string; cookieCount: number };
+type Group = { id: string; name: string; rank: number; isDefault?: boolean };
 type Platform = { id: string; name: string; capabilities: string[]; available?: boolean };
+type LoginJob = { id: string; status: "waiting" | "success" | "failed"; error?: string };
 type PublisherPayload<T> = { success?: boolean; data?: T; error?: string | { message?: string } };
-type LoginJob = { id: string; status: 'waiting' | 'success' | 'failed'; error?: string };
+type AccountList = { items: Account[]; groups: Group[]; page: number; pageSize: number; total: number; hasMore: boolean };
 
 const platformName: Record<string, string> = { xiaohongshu: "小红书", shipinhao: "微信视频号" };
-
-function errorMessage(payload: PublisherPayload<unknown> | null, fallback: string) {
-    if (typeof payload?.error === "string") return payload.error;
-    return payload?.error?.message || fallback;
-}
-
-function formatLoginTime(value: string) {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? "未知" : date.toLocaleString("zh-CN");
-}
+function errorMessage(payload: PublisherPayload<unknown> | null, fallback: string) { return typeof payload?.error === "string" ? payload.error : payload?.error?.message || fallback; }
+function formatTime(value?: string) { if (!value) return "未检查"; const date = new Date(value); return Number.isNaN(date.getTime()) ? "未知" : date.toLocaleString("zh-CN"); }
 
 export default function AccountsPage() {
-    const [accounts, setAccounts] = useState<Account[]>([]);
-    const [platforms, setPlatforms] = useState<Platform[]>([]);
-    const [online, setOnline] = useState<boolean | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [busy, setBusy] = useState("");
-    const [error, setError] = useState("");
+    const [accounts, setAccounts] = useState<Account[]>([]); const [platforms, setPlatforms] = useState<Platform[]>([]); const [groups, setGroups] = useState<Group[]>([]);
+    const [online, setOnline] = useState<boolean | null>(null); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(""); const [error, setError] = useState("");
+    const [search, setSearch] = useState(""); const [platform, setPlatform] = useState(""); const [groupId, setGroupId] = useState(""); const [status, setStatus] = useState(""); const [selected, setSelected] = useState<string[]>([]); const [newGroup, setNewGroup] = useState("");
 
     const load = useCallback(async () => {
-        setLoading(true);
-        setError("");
+        setLoading(true); setError("");
         try {
-            const statusResponse = await fetch("/api/publisher/status");
-            const statusPayload = await statusResponse.json().catch(() => null) as { data?: { online?: boolean } } | null;
-            const isOnline = statusResponse.ok && Boolean(statusPayload?.data?.online);
-            setOnline(isOnline);
-            if (!isOnline) {
-                setAccounts([]);
-                setPlatforms([]);
-                setError("发布服务当前不可用，请启动 publisher 后重试。");
-                return;
-            }
-
-            const [accountResponse, platformResponse] = await Promise.all([fetch("/api/publisher/accounts"), fetch("/api/publisher/platforms")]);
-            const [accountPayload, platformPayload] = await Promise.all([
-                accountResponse.json().catch(() => null) as Promise<PublisherPayload<Account[]> | null>,
-                platformResponse.json().catch(() => null) as Promise<PublisherPayload<Platform[]> | null>,
-            ]);
-            if (!accountResponse.ok) throw new Error(errorMessage(accountPayload, "读取账号失败"));
-            if (!platformResponse.ok) throw new Error(errorMessage(platformPayload, "读取平台失败"));
-            setAccounts(Array.isArray(accountPayload?.data) ? accountPayload.data : []);
-            setPlatforms(Array.isArray(platformPayload?.data) ? platformPayload.data : []);
-        } catch (cause) {
-            setOnline(false);
-            setAccounts([]);
-            setPlatforms([]);
-            setError(cause instanceof Error ? cause.message : "发布服务不可用");
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
+            const statusResponse = await fetch("/api/publisher/status"); const statusPayload = await statusResponse.json().catch(() => null) as { data?: { online?: boolean } } | null; const isOnline = statusResponse.ok && Boolean(statusPayload?.data?.online); setOnline(isOnline);
+            if (!isOnline) { setAccounts([]); setGroups([]); setPlatforms([]); setError("发布服务当前不可用，请启动 publisher 后重试。"); return; }
+            const query = new URLSearchParams({ page: "1", pageSize: "100" }); if (search) query.set("search", search); if (platform) query.set("platform", platform); if (groupId) query.set("groupId", groupId); if (status) query.set("status", status);
+            const [accountResponse, platformResponse] = await Promise.all([fetch(`/api/publisher/accounts?${query}`), fetch("/api/publisher/platforms")]);
+            const accountPayload = await accountResponse.json().catch(() => null) as PublisherPayload<AccountList | Account[]> | null; const platformPayload = await platformResponse.json().catch(() => null) as PublisherPayload<Platform[]> | null;
+            if (!accountResponse.ok) throw new Error(errorMessage(accountPayload, "读取账号失败")); if (!platformResponse.ok) throw new Error(errorMessage(platformPayload, "读取平台失败"));
+            const list = accountPayload?.data; const data = Array.isArray(list) ? { items: list, groups: [], page: 1, pageSize: list.length, total: list.length, hasMore: false } : list;
+            setAccounts(data?.items || []); setGroups(data?.groups || []); setPlatforms(platformPayload?.data || []); setSelected([]);
+        } catch (cause) { setOnline(false); setAccounts([]); setGroups([]); setPlatforms([]); setError(cause instanceof Error ? cause.message : "发布服务不可用"); } finally { setLoading(false); }
+    }, [search, platform, groupId, status]);
     useEffect(() => { void load(); }, [load]);
 
-    async function login(platform: string) {
-        setBusy(platform);
-        setError("");
-        try {
-            const response = await fetch("/api/publisher/accounts/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ platform, timeoutSec: 180 }) });
-            const payload = await response.json().catch(() => null) as PublisherPayload<unknown> | null;
-            if (!response.ok) throw new Error(errorMessage(payload, "扫码登录失败"));
-            const job = payload?.data as LoginJob | undefined;
-            if (!job?.id) throw new Error("登录任务创建失败");
-            while (true) {
-                await new Promise((resolve) => window.setTimeout(resolve, 1500));
-                const statusResponse = await fetch(`/api/publisher/accounts/login/${job.id}`);
-                const statusPayload = await statusResponse.json().catch(() => null) as PublisherPayload<LoginJob> | null;
-                if (!statusResponse.ok) throw new Error(errorMessage(statusPayload, "读取登录状态失败"));
-                const current = statusPayload?.data;
-                if (current?.status === 'success') { await load(); break; }
-                if (current?.status === 'failed') throw new Error(current.error || "扫码登录失败");
-            }
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "扫码登录失败");
-        } finally {
-            setBusy("");
-        }
-    }
+    async function login(targetPlatform: string) { setBusy(targetPlatform); setError(""); try { const response = await fetch("/api/publisher/accounts/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ platform: targetPlatform, timeoutSec: 180 }) }); const payload = await response.json().catch(() => null) as PublisherPayload<LoginJob> | null; if (!response.ok || !payload?.data?.id) throw new Error(errorMessage(payload, "扫码登录失败")); const job = payload.data; const deadline = Date.now() + 190000; while (Date.now() < deadline) { await new Promise(resolve => window.setTimeout(resolve, 1500)); const poll = await fetch(`/api/publisher/accounts/login/${job.id}`); const current = (await poll.json().catch(() => null) as PublisherPayload<LoginJob> | null)?.data; if (current?.status === "success") { await load(); return; } if (current?.status === "failed") throw new Error(current.error || "扫码登录失败"); } throw new Error("扫码登录超时"); } catch (cause) { setError(cause instanceof Error ? cause.message : "扫码登录失败"); } finally { setBusy(""); } }
+    async function action(path: string, init: RequestInit, message: string) { setBusy(path); setError(""); try { const response = await fetch(path, init); const payload = await response.json().catch(() => null) as PublisherPayload<unknown> | null; if (!response.ok || payload?.success === false) throw new Error(errorMessage(payload, message)); await load(); } catch (cause) { setError(cause instanceof Error ? cause.message : message); } finally { setBusy(""); } }
+    async function createGroup() { const name = newGroup.trim(); if (!name) return; await action("/api/publisher/account-groups", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }, "创建分组失败"); setNewGroup(""); }
+    async function bulkCheck() { await action("/api/publisher/accounts/bulk-check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountIds: selected }) }, "批量检查失败"); }
+    async function bulkDelete() { if (!window.confirm(`确认移除选中的 ${selected.length} 个账号？`)) return; await action("/api/publisher/accounts/bulk", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountIds: selected }) }, "批量移除失败"); }
+    async function bulkMove() { if (!groupId || !selected.length) return; await action("/api/publisher/accounts/bulk-group", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accountIds: selected, groupId }) }, "移动分组失败"); }
 
-    async function check(account: Account) {
-        setBusy(account.id);
-        setError("");
-        try {
-            const response = await fetch(`/api/publisher/accounts/${account.id}/check`, { method: "POST" });
-            const payload = await response.json().catch(() => null) as PublisherPayload<unknown> | null;
-            if (!response.ok) throw new Error(errorMessage(payload, "登录态检查失败"));
-            await load();
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "登录态检查失败");
-        } finally {
-            setBusy("");
-        }
-    }
-
-    async function remove(account: Account) {
-        if (!window.confirm(`确认移除账号「${account.nickname}」？`)) return;
-        setBusy(account.id);
-        setError("");
-        try {
-            const response = await fetch(`/api/publisher/accounts/${account.id}`, { method: "DELETE" });
-            const payload = await response.json().catch(() => null) as PublisherPayload<unknown> | null;
-            if (!response.ok || payload?.success === false) throw new Error(errorMessage(payload, "移除账号失败"));
-            await load();
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "移除账号失败");
-        } finally {
-            setBusy("");
-        }
-    }
-
-    return <main className="page-content">
-        <div className="page-heading"><div><p className="kicker">ACCOUNT CONTROL</p><h1>账号管理</h1><p>连接平台账号，检查登录状态。页面不会显示演示账号。</p></div><button className="button secondary-button" onClick={() => void load()} disabled={loading}>↻ 刷新</button></div>
-        {error && <div className="error-box page-error">{error}</div>}
-        <section className="status-strip"><span className={online ? "status-dot online" : "status-dot"}></span><div><strong>{online ? "发布服务在线" : online === false ? "发布服务离线" : "正在检查发布服务"}</strong><small>{online ? "以下内容来自 publisher 实时接口" : "未连接时不展示任何替代或模拟数据"}</small></div></section>
-        <section className="panel account-manager">
-            <div className="panel-title"><div><h2>已托管账号</h2><p>扫码凭据保存在 publisher 服务端，不返回浏览器。</p></div>{online && <span className="count-badge">{accounts.length} 个账号</span>}</div>
-            {loading ? <div className="empty-state">正在读取账号...</div> : !online ? <div className="empty-state"><strong>无法读取账号</strong><span>启动发布服务后点击刷新。</span></div> : accounts.length === 0 ? <div className="empty-state"><strong>还没有托管账号</strong><span>请从下方选择实际可用的平台并扫码绑定。</span></div> : <div className="account-table">{accounts.map(account => <div className="account-record" key={account.id}><div className={`account-logo ${account.platform}`}>{account.platform === "xiaohongshu" ? "书" : "视"}</div><div className="account-meta"><strong>{platformName[account.platform] || account.platform} · {account.nickname}</strong><small>粉丝 {account.fansCount || 0} · Cookie {account.cookieCount || 0} 项 · 登录于 {formatLoginTime(account.loginTime)}</small></div><span className={account.status === "usable" ? "health-good" : "health-bad"}>● {account.status === "usable" ? "可用" : "已失效"}</span><button className="table-button" onClick={() => void check(account)} disabled={busy === account.id}>{busy === account.id ? "检查中" : "检查登录"}</button><button className="danger-button" onClick={() => void remove(account)} disabled={busy === account.id}>移除</button></div>)}</div>}
-            {online && platforms.length > 0 && <div className="bind-grid">{platforms.map(platform => <button className="bind-card" key={platform.id} onClick={() => void login(platform.id)} disabled={platform.available === false || Boolean(busy)}><span className={`bind-icon ${platform.id}`}>{platform.id === "xiaohongshu" ? "书" : "视"}</span><span><strong>绑定{platform.name}</strong><small>{busy === platform.id ? "等待扫码登录完成..." : platform.available === false ? "当前服务配置不可用" : "打开平台登录页扫码"}</small></span><b>＋</b></button>)}</div>}
-        </section>
-    </main>;
+    const allSelected = accounts.length > 0 && accounts.every(account => selected.includes(account.id));
+    return <main className="page-content"><div className="page-heading"><div><p className="kicker">ACCOUNT CONTROL</p><h1>多账号管理</h1><p>管理真实平台账号、分组和登录健康状态。</p></div><button className="button secondary-button" onClick={() => void load()} disabled={loading}>↻ 刷新</button></div>{error && <div className="error-box page-error">{error}</div>}<section className="status-strip"><span className={online ? "status-dot online" : "status-dot"}></span><div><strong>{online ? "发布服务在线" : online === false ? "发布服务离线" : "正在检查发布服务"}</strong><small>{online ? "数据来自 publisher 实时接口" : "不使用任何模拟数据"}</small></div></section>
+        <section className="panel"><div className="filter-row"><input className="filter-input" value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => { if (event.key === "Enter") void load(); }} placeholder="搜索昵称或 UID" /><select className="account-select" value={platform} onChange={event => setPlatform(event.target.value)}><option value="">全部平台</option>{platforms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><select className="account-select" value={groupId} onChange={event => setGroupId(event.target.value)}><option value="">全部分组</option>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select><select className="account-select" value={status} onChange={event => setStatus(event.target.value)}><option value="">全部状态</option><option value="usable">可用</option><option value="expired">已失效</option></select></div><div className="group-tools"><input className="filter-input" value={newGroup} onChange={event => setNewGroup(event.target.value)} placeholder="新分组名称" /><button className="table-button" onClick={() => void createGroup()} disabled={!online || !newGroup.trim()}>新建分组</button>{selected.length > 0 && <><button className="table-button" onClick={() => void bulkCheck()} disabled={Boolean(busy)}>批量检查</button><button className="table-button" onClick={() => void bulkMove()} disabled={Boolean(busy) || !groupId}>移动到当前分组</button><button className="danger-button" onClick={() => void bulkDelete()} disabled={Boolean(busy)}>批量移除</button></>}</div></section>
+        <section className="panel account-manager"><div className="panel-title"><div><h2>已托管账号</h2><p>账号凭据只保留在 publisher 服务端，不返回浏览器。</p></div>{online && <span className="count-badge">{accounts.length} 个账号</span>}</div>{loading ? <div className="empty-state">正在读取账号...</div> : !online ? <div className="empty-state"><strong>无法读取账号</strong><span>启动 publisher 后点击刷新。</span></div> : accounts.length === 0 ? <div className="empty-state"><strong>还没有托管账号</strong><span>请从下方选择平台扫码绑定。</span></div> : <div className="account-table"><div className="account-record account-header"><input type="checkbox" checked={allSelected} onChange={event => setSelected(event.target.checked ? accounts.map(account => account.id) : [])} /><span>账号</span><span>分组</span><span>状态</span><span>操作</span></div>{accounts.map(account => <div className="account-record" key={account.id}><input type="checkbox" checked={selected.includes(account.id)} onChange={event => setSelected(current => event.target.checked ? [...current, account.id] : current.filter(id => id !== account.id))} /><div className={`account-logo ${account.platform}`}>{account.platform === "xiaohongshu" ? "书" : "视"}</div><div className="account-meta"><strong>{platformName[account.platform] || account.platform} · {account.nickname}</strong><small>UID {account.uid} · 粉丝 {account.fansCount || 0} · 最近检查 {formatTime(account.lastCheckedAt)}</small></div><span className="account-group-name">{groups.find(group => group.id === account.groupId)?.name || "默认分组"}</span><span className={account.status === "usable" ? "health-good" : "health-bad"}>● {account.status === "usable" ? "可用" : "已失效"}</span><span className="account-actions"><Link className="table-button" href={`/accounts/${account.id}`}>运营</Link><button className="table-button" onClick={() => void action(`/api/publisher/accounts/${account.id}/check`, { method: "POST" }, "登录态检查失败")} disabled={Boolean(busy)}>检查</button><button className="danger-button" onClick={() => { if (window.confirm(`确认移除账号「${account.nickname}」？`)) void action(`/api/publisher/accounts/${account.id}`, { method: "DELETE" }, "移除账号失败"); }} disabled={Boolean(busy)}>移除</button></span></div>)}</div>}
+            {online && platforms.length > 0 && <div className="bind-grid">{platforms.map(item => <button className="bind-card" key={item.id} onClick={() => void login(item.id)} disabled={item.available === false || Boolean(busy)}><span className={`bind-icon ${item.id}`}>{item.id === "xiaohongshu" ? "书" : "视"}</span><span><strong>绑定{item.name}</strong><small>{item.available === false ? "当前服务配置不可用" : busy === item.id ? "等待扫码登录完成..." : "打开平台登录页扫码"}</small></span><b>＋</b></button>)}</div>}
+        </section></main>;
 }
