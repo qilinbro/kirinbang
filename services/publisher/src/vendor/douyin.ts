@@ -26,7 +26,7 @@ export class DouyinService {
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
   private loginUrl = 'https://creator.douyin.com/';
   private getUserInfoUrl = 'https://creator.douyin.com/web/api/media/user/info/';
-  private getDashboardUrl = 'https://creator.douyin.com/web/api/media/dashboard/other/data/';
+  private getDashboardUrl = "https://creator.douyin.com/janus/douyin/creator/data/overview/dashboard";
 
   /** 获取用户信息 */
   async getUserInfo(cookies: CookieLike[]) {
