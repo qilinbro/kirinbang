@@ -10,9 +10,9 @@ import { api } from "@/lib/client";
 
 type NavBadge = { review?: number; scheduled?: number; leads?: number };
 
-const NAV: Array<{ group: string; items: Array<{ href: string; label: string; icon: string; badge?: keyof NavBadge }> }> = [
+const NAV: Array<{ group: string; items: Array<{ href: string; label: string; icon: ReactNode; badge?: keyof NavBadge }> }> = [
     { group: "", items: [{ href: "/dashboard", label: "总览", icon: "▦" }] },
-    { group: "AI 工具", items: [{ href: "/deepseek-harness", label: "DeepSeek Harness", icon: <Bot size={18} aria-hidden="true" /> }] },
+    { group: "AI 工具", items: [{ href: "/deepseek-harness", label: "麒麟帮 AI 工作台", icon: <Bot size={18} aria-hidden="true" /> }] },
     {
         group: "内容中心",
         items: [
@@ -35,7 +35,7 @@ const NAV: Array<{ group: string; items: Array<{ href: string; label: string; ic
 ];
 
 const PAGE_TITLES: Array<[string, string]> = [
-    ["/deepseek-harness", "DeepSeek Harness"],
+    ["/deepseek-harness", "麒麟帮 AI 工作台"],
     ["/dashboard", "总览"],
     ["/topics", "选题库"],
     ["/creation", "内容任务"],

@@ -35,10 +35,13 @@ npm run build:publisher && npm start:publisher  # http://127.0.0.1:8600
 
 ## 控制台
 
-正式控制台已收敛到 `apps/web`，当前仅保留两个真实入口：
+正式控制台已收敛到 `apps/web`，主要入口：
 
 - 无限画布：`http://localhost:8090/canvas/`
 - 账号管理：`http://localhost:3000/accounts`
+- 麒麟帮 AI 工作台：控制台侧栏「AI 工具」，`http://localhost:3000/deepseek-harness`（基于 DeepSeek Harness，含内容策划、数字人、发布运营、客户跟进入口）
+
+工作台使用独立品牌插件，保留官方会话、工作区、模型与权限设置。`bash scripts/start-dsh.sh` 启动已锁定版本的品牌工作台，沿用现有用户目录；`scripts/start-harness-branded.mjs` 自动更新本机访问配置，不打印访问令牌。控制台右上角「连接设置」仍可编辑直连地址；环境变量配置优先。本次是 UI 品牌定制，业务入口跳转到平台现有模块，不代表 Agent 已能自动执行发布或 CRM 操作。详见 [工作台品牌集成](integrations/deepseek-harness/branding/README.md)。
 
 页面不再使用静态演示账号、指标或任务数据。publisher 不可用时，账号页会显示明确的离线状态，不以 mock 数据替代。
 

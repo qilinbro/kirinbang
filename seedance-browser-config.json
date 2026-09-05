@@ -1,0 +1,71 @@
+{
+  "app": "infinite-canvas",
+  "version": 1,
+  "exportedAt": "2026-09-05T17:50:00.000+08:00",
+  "config": {
+    "channelMode": "remote",
+    "baseUrl": "http://127.0.0.1:8610/v1",
+    "apiKey": "local-gateway",
+    "apiFormat": "openai",
+    "channels": [
+      {
+        "id": "seedance",
+        "name": "即梦 Seedance（Agent Plan 本地网关）",
+        "baseUrl": "http://127.0.0.1:8610/v1",
+        "apiKey": "local-gateway",
+        "apiFormat": "openai",
+        "models": [
+          {
+            "name": "doubao-seedance-2-0-260128",
+            "capability": "video"
+          },
+          {
+            "name": "doubao-seedance-1-0-pro-250528",
+            "capability": "video"
+          }
+        ]
+      }
+    ],
+    "model": "seedance::doubao-seedance-2-0-260128",
+    "imageModel": "",
+    "videoModel": "seedance::doubao-seedance-2-0-260128",
+    "textModel": "",
+    "audioModel": "",
+    "audioVoice": "alloy",
+    "audioFormat": "mp3",
+    "audioSpeed": "1",
+    "audioInstructions": "",
+    "videoSeconds": "6",
+    "vquality": "720",
+    "videoGenerateAudio": "true",
+    "videoWatermark": "false",
+    "videoMode": "frames",
+    "systemPrompt": "",
+    "reasoningEffort": "auto",
+    "models": [
+      "seedance::doubao-seedance-2-0-260128",
+      "seedance::doubao-seedance-1-0-pro-250528"
+    ],
+    "quality": "auto",
+    "size": "16:9",
+    "background": "",
+    "count": "1",
+    "canvasImageCount": "3",
+    "proxyEnabled": false,
+    "proxyUrl": "http://127.0.0.1:23210"
+  },
+  "webdav": {
+    "url": "",
+    "username": "",
+    "password": "",
+    "directory": "infinite-canvas",
+    "lastSyncedAt": ""
+  },
+  "promptSources": {
+    "sources": [],
+    "schedule": {
+      "intervalMinutes": 30,
+      "lastFetchedAt": ""
+    }
+  }
+}

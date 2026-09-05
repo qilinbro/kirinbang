@@ -1,9 +1,9 @@
 "use client";
 
-import { Bot, ExternalLink, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-
+import { Bot, ExternalLink, LoaderCircle, RefreshCw, Save, Settings2, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import styles from "./page.module.css";
+import { harnessBrowserUrl } from "@/lib/harness-browser-url";
 
 type Config = { status: string; url: string | null; token?: string; fullUrl?: string };
 type Health = { ok: boolean; status?: number; latencyMs?: number; reason?: string };
@@ -13,104 +13,75 @@ export default function DeepSeekHarnessPage() {
     const [health, setHealth] = useState<Health | null>(null);
     const [url, setUrl] = useState("");
     const [token, setToken] = useState("");
-    const [busy, setBusy] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [settings, setSettings] = useState(false);
     const [notice, setNotice] = useState("");
     const [error, setError] = useState("");
+    const [frameKey, setFrameKey] = useState(0);
+    const [frameLoaded, setFrameLoaded] = useState(false);
+    const requestSequence = useRef(0);
 
     const load = useCallback(async () => {
-        setError("");
+        const sequence = ++requestSequence.current;
+        setLoading(true); setError("");
         try {
-            const [configRes, healthRes] = await Promise.all([fetch("/api/harness"), fetch("/api/harness/health")]);
-            const configPayload = (await configRes.json().catch(() => null)) as { data?: Config } | null;
-            const healthPayload = (await healthRes.json().catch(() => null)) as { data?: Health } | null;
-            if (configPayload?.data) {
-                setConfig(configPayload.data);
-                setUrl(configPayload.data.url || "");
-                setToken(configPayload.data.token || "");
-            }
-            if (healthPayload?.data) setHealth(healthPayload.data);
-        } catch {
-            setError("读取配置失败");
-        }
+            const [configRes, healthRes] = await Promise.all([fetch("/api/harness", { cache: "no-store" }), fetch("/api/harness/health", { cache: "no-store" })]);
+            const [configPayload, healthPayload] = await Promise.all([configRes.json(), healthRes.json()]);
+            if (sequence !== requestSequence.current) return;
+            if (!configRes.ok || !healthRes.ok) throw new Error(configPayload.error?.message || healthPayload.error?.message || "工作台连接失败");
+            setConfig(configPayload.data); setHealth(healthPayload.data);
+            setUrl(configPayload.data.url || ""); setToken(configPayload.data.token || "");
+            if (configPayload.data.status !== "configured") setSettings(true);
+        } catch (cause) {
+            if (sequence === requestSequence.current) { setHealth(null); setError(cause instanceof Error ? cause.message : "工作台连接失败"); }
+        } finally { if (sequence === requestSequence.current) setLoading(false); }
     }, []);
-
-    useEffect(() => {
-        void load();
-    }, [load]);
-
-    async function save() {
-        setBusy(true);
-        setError("");
-        setNotice("");
+    useEffect(() => { void load(); return () => { requestSequence.current++; }; }, [load]);
+    async function save(event: FormEvent) {
+        event.preventDefault(); setSaving(true); setError(""); setNotice("");
         try {
             const response = await fetch("/api/harness", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ url, token }) });
-            const payload = (await response.json().catch(() => null)) as { data?: Config; error?: { message?: string } } | null;
-            if (!response.ok) throw new Error(payload?.error?.message || "保存失败");
-            setNotice("配置已保存");
-            await load();
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "保存失败");
-        } finally {
-            setBusy(false);
-        }
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.error?.message || "保存失败");
+            await load(); setNotice("连接配置已保存"); setSettings(false); setFrameLoaded(false); setFrameKey(value => value + 1);
+        } catch (cause) { setError(cause instanceof Error ? cause.message : "保存失败"); }
+        finally { setSaving(false); }
     }
-
-    const online = health?.ok;
-    const embedUrl = config?.fullUrl || config?.url || "";
+    const online = health?.ok === true && !error;
+    const embedUrl = harnessBrowserUrl(config?.fullUrl || config?.url || "", typeof window === "undefined" ? "" : window.location.hostname);
+    const stateLabel = loading ? "连接中" : config?.status === "invalid" ? "地址无效" : config?.status !== "configured" ? "待连接" : online ? "已连接" : "连接异常";
+    function reload() { setFrameLoaded(false); setFrameKey(value => value + 1); void load(); }
 
     return (
-        <main className={`page-content ${styles.page}`}>
-            <header className={styles.heading}>
-                <div className={styles.identity}>
-                    <Bot size={30} aria-hidden="true" />
-                    <h1>DeepSeek Harness</h1>
+        <main className={styles.page}>
+            <header className={styles.header}>
+                <div className={styles.identity}><span className={styles.mark} aria-hidden="true">麒</span><div><h1>麒麟帮 AI 工作台</h1><p>KIRINBANG <span>内容获客系统</span></p></div></div>
+                <div className={styles.tools}>
+                    <span className={styles.status} data-online={online} role="status"><i />{stateLabel}</span>
+                    <button className={styles.icon} title="重新连接" aria-label="重新连接" onClick={reload} disabled={loading || saving}><RefreshCw size={17} /></button>
+                    <button className={styles.icon} title="连接设置" aria-label="连接设置" aria-expanded={settings} aria-controls="harness-settings" onClick={() => setSettings(value => !value)}><Settings2 size={17} /></button>
+                    {online && embedUrl ? <a className={styles.icon} href={embedUrl} title="独立窗口" aria-label="独立窗口" target="_blank" rel="noopener noreferrer"><ExternalLink size={17} /></a> : null}
                 </div>
-                <span className={styles.status}>
-                    {config?.status === "configured" ? (online ? `在线${health?.latencyMs ? ` · ${health.latencyMs}ms` : ""}` : online === false ? "离线" : "检测中") : config?.status === "invalid" ? "地址无效" : "待接入"}
-                </span>
             </header>
-
-            {error ? <div className="error-box page-error">{error}</div> : null}
-            {notice ? <div className="notice page-error">{notice}</div> : null}
-
-            <section className={styles.connection} aria-labelledby="harness-connection">
-                <h2 id="harness-connection">服务配置</h2>
-                <p role="status">
-                    {config?.status === "configured"
-                        ? `服务地址 ${config.url}${config.token ? "（含访问令牌）" : ""} · ${online ? "探测正常" : health?.reason || "未探测到服务"}`
-                        : "填写本地或远程 dsh 服务地址（`npx @deepseek-ai/dsh web` 启动后默认 http://127.0.0.1:3080，token 见启动日志）。"}
-                </p>
-                <dl className={styles.details}>
-                    <div><dt>服务地址</dt><dd>{config?.url || "未配置"}</dd></div>
-                    <div><dt>连接状态</dt><dd>{online === undefined ? "检测中" : online ? `正常（HTTP ${health?.status ?? 200}）` : `不可达（${health?.reason || "未知"}）`}</dd></div>
-                </dl>
-                <div className={styles.formRow}>
-                    <input className="filter-input" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="http://127.0.0.1:3080" />
-                    <input className="filter-input" value={token} onChange={(event) => setToken(event.target.value)} placeholder="访问令牌（启动日志里的 token，选填）" />
-                    <button className="table-button" type="button" onClick={() => void save()} disabled={busy || !url.trim()}>保存配置</button>
-                    <button className="table-button" type="button" onClick={() => void load()}><RefreshCw size={13} aria-hidden="true" /> 重新检测</button>
-                </div>
-                <div className={styles.actions}>
-                    {embedUrl ? (
-                        <a className={styles.open} href={embedUrl} target="_blank" rel="noopener noreferrer">
-                            <ExternalLink size={16} aria-hidden="true" />新窗口打开
-                        </a>
-                    ) : null}
-                    <a className={styles.documentation} href="https://deepseek-harness.github.io/deepseek-harness/" target="_blank" rel="noopener noreferrer">
-                        官方文档<ExternalLink size={14} aria-hidden="true" />
-                    </a>
-                </div>
+            {error ? <div className={styles.error} role="alert">{error}</div> : null}
+            {notice ? <div className={styles.notice} role="status">{notice}</div> : null}
+            {settings ? <section className={styles.settings} id="harness-settings" aria-labelledby="connection-title">
+                <div className={styles.sectionHeading}><h2 id="connection-title">工作台连接</h2><button className={styles.icon} aria-label="关闭连接设置" title="关闭" onClick={() => setSettings(false)}><X size={16} /></button></div>
+                <form className={styles.form} onSubmit={save}>
+                    <label>服务地址<input type="url" required value={url} onChange={event => setUrl(event.target.value)} placeholder="http://127.0.0.1:3080" disabled={saving} /></label>
+                    <label>访问令牌<input type="password" autoComplete="off" value={token} onChange={event => setToken(event.target.value)} placeholder="访问令牌" disabled={saving} /></label>
+                    <button className={styles.primary} type="submit" disabled={saving || loading || !url.trim()}><Save size={15} />{saving ? "保存中" : "保存连接"}</button>
+                </form>
+                <div className={styles.connectionMeta}><span>{config?.url || "服务未配置"}</span><span>{health?.ok ? `响应 ${health.latencyMs ?? 0} ms` : health?.reason || "尚未连接"}</span></div>
+            </section> : null}
+            <section className={styles.workbench} aria-label="麒麟帮智能会话">
+                {online && embedUrl ? <>
+                    {!frameLoaded ? <div className={styles.frameLoading}><LoaderCircle size={20} className={styles.spinning} /><span>正在打开工作台</span></div> : null}
+                    <iframe key={frameKey} src={embedUrl} title="麒麟帮 AI 工作台" onLoad={() => setFrameLoaded(true)} allow="clipboard-write" />
+                </> : <div className={styles.empty}><Bot size={36} /><h2>{loading ? "正在连接工作台" : "工作台尚未就绪"}</h2><p>{loading ? "麒麟帮 AI 工作台" : health?.reason || "请检查服务状态与连接配置"}</p>{!loading ? <button className={styles.primary} onClick={() => setSettings(true)}><Settings2 size={15} />连接设置</button> : null}</div>}
             </section>
-
-            {embedUrl ? (
-                <section className={styles.connection} aria-labelledby="harness-workbench">
-                    <h2 id="harness-workbench">工作台</h2>
-                    <div className={styles.frameWrap}>
-                        <iframe src={embedUrl} title="DeepSeek Harness 工作台" />
-                    </div>
-                    <p className={styles.hint}>DeepSeek 官方 Agent 框架（一切皆插件）。若上方无法加载（服务限制内嵌），请用「新窗口打开」。</p>
-                </section>
-            ) : null}
+            <footer className={styles.footer}><span>麒麟帮 · AI 工作台</span><a href="https://github.com/deepseek-ai/deepseek-harness" target="_blank" rel="noopener noreferrer">Powered by DeepSeek Harness <ExternalLink size={12} /></a></footer>
         </main>
     );
 }

@@ -64,6 +64,42 @@ services:
       start_period: 20s
     networks: [backend]
 
+  media-downloader:
+    build:
+      context: ./services/media-downloader
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      PORT: 8620
+      DATA_DIR: /app/data
+      DOWNLOADER_INTERNAL_TOKEN: ${DOWNLOADER_INTERNAL_TOKEN}
+      MEDIA_PARSER_URL: http://media-parser:8051
+    volumes:
+      - downloader_data:/app/data
+    expose: ["8620"]
+    networks: [backend]
+    depends_on:
+      media-parser:
+        condition: service_healthy
+
+  media-parser:
+    build:
+      context: ./integrations/media-parser
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      DOUYIN_COOKIE: ${DOUYIN_COOKIE:-}
+      DOUBAO_COOKIE: ${DOUBAO_COOKIE:-}
+      YUANBAO_COOKIE: ${YUANBAO_COOKIE:-}
+      MEDIA_PARSER_INTERNAL_TOKEN: ${DOWNLOADER_INTERNAL_TOKEN}
+    expose: ["8051"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8051/api/health')"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    networks: [backend]
+
   web:
     build:
       context: ./apps/web
@@ -73,6 +109,8 @@ services:
     environment:
       PUBLISHER_URL: http://publisher:8600
       PUBLISHER_INTERNAL_TOKEN: ${PUBLISHER_INTERNAL_TOKEN}
+      DOWNLOADER_URL: http://media-downloader:8620
+      DOWNLOADER_INTERNAL_TOKEN: ${DOWNLOADER_INTERNAL_TOKEN}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -80,6 +118,8 @@ services:
         condition: service_healthy
       publisher:
         condition: service_healthy
+      media-downloader:
+        condition: service_started
     expose: ["3000"]
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000/api/health"]
@@ -123,6 +163,7 @@ volumes:
   postgres_data:
   redis_data:
   publisher_data:
+  downloader_data:
 
 networks:
   backend:

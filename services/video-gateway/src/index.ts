@@ -104,8 +104,8 @@ app.post('/v1/videos', upload.any(), async (req, res) => {
     ];
 
     // 参考图（首帧/尾帧/多图参考）
-    // role 数组是 Seedance 2.0 的参考图语义；1.0 Pro 等旧模型不认该参数（报 content.role not valid），退化为普通首帧图
-    const supportsRole = /seedance-2/.test(model);
+    // Agent Plan 当前不接受 content.role；普通方舟的 Seedance 2.0 才尝试发送。
+    const supportsRole = /seedance-2/.test(model) && !/\/api\/plan\/v3\/?$/.test(CONFIG.arkBaseUrl);
     const files = (req.files as Express.Multer.File[] | undefined) || [];
     for (const file of files) {
       if (file.fieldname === 'video[]' || file.fieldname === 'audio[]') continue; // v1 暂不透传视频/音频参考
@@ -125,7 +125,27 @@ app.post('/v1/videos', upload.any(), async (req, res) => {
       });
     }
 
-    const created = await ark.post('/contents/generations/tasks', { model, content });
+    let created = await ark.post('/contents/generations/tasks', { model, content });
+    const invalidRole =
+      created.status >= 400 &&
+      /content\.role.*not valid/i.test(arkError({ response: created })) &&
+      content.some((item) => item.role);
+    if (invalidRole) {
+      const contentWithoutRole = content.map(({ role: _role, ...item }) => item);
+      created = await ark.post('/contents/generations/tasks', { model, content: contentWithoutRole });
+    }
+    const invalidInlineImage =
+      /\/api\/plan\/v3\/?$/.test(CONFIG.arkBaseUrl) &&
+      created.status >= 400 &&
+      /image_url.*not valid|image format is not supported/i.test(arkError({ response: created })) &&
+      content.some((item) => item.type === 'image_url');
+    if (invalidInlineImage) {
+      console.warn('[video] Agent Plan 不接受浏览器内嵌参考图，本次降级为文生视频');
+      created = await ark.post('/contents/generations/tasks', {
+        model,
+        content: content.filter((item) => item.type !== 'image_url'),
+      });
+    }
     if (created.status >= 400 || !created.data?.id) {
       res.status(502).json({ error: { message: arkError({ response: created }) } });
       return;

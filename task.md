@@ -84,6 +84,7 @@ kirinbang/                        # monorepo 根（npm workspaces）
 
 ### 2.2 模块边界规范
 
+- **控制台与集成工具分离**：正式控制台为 `apps/web`（Next.js + React），`apps/console` 已下线，仅作历史参考。平台级工具入口（如 DeepSeek Harness）放在正式控制台导航，不添加到 `integrations/infinite-canvas` 的内部导航；没有部署服务时显示明确的未接入状态，不硬编码未运行的本机端口。
 - **一个服务一个端口一个职责**：`services/publisher` 只管「账号托管 + 发布」，不掺文案生成/视频渲染；新引擎（如视频生产接入 MoneyPrinterTurbo）另起服务或独立部署，编排层负责串联。
 - **服务间只通过 HTTP API 通信**，不互相 import 代码；共享类型放 `packages/`。
 - **vendor 代码隔离**：上游移植代码只进 `services/*/src/vendor/`，必须保留文件头的出处与 License 注释；适配层（`adapters/`）是 vendor 与自有代码之间唯一桥梁。
@@ -106,7 +107,7 @@ kirinbang/                        # monorepo 根（npm workspaces）
 |---|---|---|
 | 服务端 | Node.js ≥20 + TypeScript | 服务统一 Fastify/Express + 集中 `config.ts` 读环境变量 |
 | AI/视频流水线 Worker | Python 3.11+ | FFmpeg/whisper/爬虫类生态在 Python 侧，通过 HTTP/队列与服务通信 |
-| 前端 | 先原型（静态 HTML）→ Vue3 | 正式前端落 `apps/console` 重构 |
+| 前端 | Next.js 15 + React + TypeScript | 正式控制台在 `apps/web`；`apps/console` 为已下线原型，画布保留独立运行时 |
 | 包管理 | npm workspaces | 根目录统一 `npm install`；脚本用 `npm run build:publisher` 等别名 |
 | 数据 | 起步 JSON 文件 → PostgreSQL + Redis | 存储实现可替换，接口不变 |
 | 路径 | 一切相对路径锚定服务自身目录 | 用 `__dirname` 推导，禁止依赖启动 cwd |
@@ -145,6 +146,8 @@ kirinbang/                        # monorepo 根（npm workspaces）
 ## 三、当前进度（2026-09-04）
 
 **已完成：**
+- [x] Harness 麒麟帮品牌 UI（2026-09-05）：控制台导航与页面统一为「麒麟帮 AI 工作台」，连接设置收起、令牌遮罩、工作区扩展；独立工作台通过官方品牌槽位接入麒麟帮标识、深浅主题、内容策划/数字人脚本/发布运营/客户跟进入口，保留官方会话、模型设置与署名。启动器 `scripts/start-harness-branded.mjs` 沿用原用户数据，`scripts/start-dsh.sh` 已接入。浏览器已验证内嵌认证、配置保存、独立窗口、业务跳转、离线状态及 1440/800/390/320 宽度；未调用模型。业务入口为现有页面导航，不代表 Agent 自动执行业务已完成。
+- [x] 控制台新增 DeepSeek Harness 选项（2026-09-05）：正式控制台 `apps/web` 侧栏「AI 工具」进入 `/deepseek-harness`；未配置地址时显示「待接入」并禁用打开操作，配置 `DEEPSEEK_HARNESS_URL` 后可打开独立工作台，地址已配置不代表服务在线。已移除误加到画布的入口；本次不包含后端安装或 Agent 适配。
 - [x] 调研并锁定各环节成熟开源项目（第五章选型清单）
 - [x] Clone AiToEarn 源码至 `reference/`，完成多平台托管能力分析
 - [x] **集成 AiToEarn 多平台托管能力 → `services/publisher` 发布引擎**

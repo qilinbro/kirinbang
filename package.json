@@ -13,6 +13,9 @@
     "build:publisher": "npm run build -w @kirinbang/publisher",
     "dev:publisher": "npm run dev -w @kirinbang/publisher",
     "start:publisher": "npm run start -w @kirinbang/publisher",
+    "setup:harness": "node scripts/setup-harness.mjs",
+    "start:harness": "npm run start -w @kirinbang/harness-gateway",
+    "test:harness": "npm test -w @kirinbang/harness-gateway && node --import tsx --test apps/web/scripts/deepseek-harness.test.ts && npm test --prefix integrations/deepseek-harness",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "engines": {
