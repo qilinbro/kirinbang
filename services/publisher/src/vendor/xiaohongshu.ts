@@ -963,7 +963,7 @@ export class XiaohongshuService {
     const url = `/api/sns/web/v2/comment/page?note_id=${note.id}&cursor=${cursor || ''}&top_comment_id=&image_formats=jpg,webp,avif&xsec_token=${note.xsec_token}`;
     const reverseRes: any = await this.getReverseResult({
       url,
-      a1: CookieToString(cookies),
+      a1: this.extractCookieA1(cookies) || '',
     });
     return await requestNet<any>({
       url: `https://edith.xiaohongshu.com${url}`,
@@ -985,7 +985,7 @@ export class XiaohongshuService {
     const body = { note_oid: noteId };
     const reverseRes: any = await this.getReverseResult({
       url,
-      a1: CookieToString(cookies),
+      a1: this.extractCookieA1(cookies) || '',
       data: body,
     });
     return await requestNet<any>({
@@ -1009,7 +1009,7 @@ export class XiaohongshuService {
     const body = { note_id: noteId };
     const reverseRes: any = await this.getReverseResult({
       url,
-      a1: CookieToString(cookies),
+      a1: this.extractCookieA1(cookies) || '',
       data: body,
     });
     return await requestNet<any>({
@@ -1043,7 +1043,7 @@ export class XiaohongshuService {
     };
     const reverseRes: any = await this.getReverseResult({
       url,
-      a1: CookieToString(cookies),
+      a1: this.extractCookieA1(cookies) || '',
       data: body,
     });
     return await requestNet<any>({

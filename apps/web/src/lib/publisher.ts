@@ -13,6 +13,7 @@ const allowedRoutes = [
     /^accounts\/[^/]+\/(check|dashboard|statistics|works|comments)$/,
     /^accounts\/[^/]+\/works\/[^/]+\/(like|collect)$/,
     /^proxy\/check$/,
+    /^interact$/,
     /^xhs\/topics$/,
     /^sph\/mix-list$/,
     /^publish\/(video|image)$/,

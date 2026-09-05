@@ -133,3 +133,11 @@ a.table-button{text-decoration:none;display:inline-flex;align-items:center}
 .work-row{display:flex;align-items:center;gap:14px}
 .work-cover{width:56px;height:74px;border-radius:5px;object-fit:cover;flex-shrink:0;background:#eef1ef;border:1px solid #edf1ee}
 .work-cover.empty{display:grid;place-items:center;color:#a8b3ab;font-size:16px;font-weight:800;background:#f3f6f3}
+
+/* ===== 多号互动弹窗 ===== */
+.actor-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.actor-item{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:16px;font-size:12px;cursor:pointer;background:#fff}
+.actor-item.on{border-color:#548468;background:#eaf4ee;color:#2f6b4b;font-weight:700}
+.actor-item.off{opacity:.45;cursor:not-allowed}
+.interact-log{margin-top:14px;border-top:1px solid #edf1ee;padding-top:12px;display:grid;gap:7px;font-size:12px}
+.ok-line{color:#348556}.bad-line{color:#a9423b}

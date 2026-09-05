@@ -550,3 +550,60 @@ router.post(
     res.json({ success: true, data: result });
   }),
 );
+
+/**
+ * 多账号互动：用指定账号（actorAccountId）对目标作品（workId）执行 评论/点赞/收藏。
+ * 目标作品与执行账号须同平台；workId：小红书=笔记id，视频号=exportId(objectId)。
+ */
+router.post(
+  '/interact',
+  wrap(async (req, res) => {
+    const body = req.body || {};
+    const actor = accountStore.get(body.actorAccountId);
+    if (!actor) {
+      res.status(404).json({ success: false, error: '执行账号不存在' });
+      return;
+    }
+    const workId = String(body.workId || '');
+    if (!workId) {
+      res.status(400).json({ success: false, error: '缺少 workId（笔记id/exportId）' });
+      return;
+    }
+    if (actor.platform === 'xiaohongshu') {
+      if (body.action === 'comment') {
+        if (!body.content) {
+          res.status(400).json({ success: false, error: '评论内容必填' });
+          return;
+        }
+        const result = await xiaohongshuService.commentPost(actor.cookies, workId, body.content, body.targetCommentId);
+        res.json({ success: true, data: result });
+        return;
+      }
+      if (body.action === 'like') {
+        res.json({ success: true, data: await xiaohongshuService.likeNote(actor.cookies, workId) });
+        return;
+      }
+      if (body.action === 'collect') {
+        res.json({ success: true, data: await xiaohongshuService.shoucangNote(actor.cookies, workId) });
+        return;
+      }
+      res.status(400).json({ success: false, error: '不支持的操作（comment/like/collect）' });
+      return;
+    }
+    if (body.action === 'comment') {
+      if (!body.content) {
+        res.status(400).json({ success: false, error: '评论内容必填' });
+        return;
+      }
+      const result = await shipinhaoService.createComment(
+        actor.cookies,
+        workId,
+        body.content,
+        body.targetCommentId ? { commentId: body.targetCommentId } : {},
+      );
+      res.json({ success: true, data: result });
+      return;
+    }
+    res.status(400).json({ success: false, error: '视频号暂仅支持评论互动' });
+  }),
+);
