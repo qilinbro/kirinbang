@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireSession } from "@/lib/auth";
-import { getDeepSeekHarnessConfig } from "@/lib/deepseek-harness";
+import { getHarnessDirectConfig } from "@/lib/deepseek-harness";
 import { getRequestId, jsonError } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     const requestId = getRequestId(request);
     try {
         await requireSession();
-        const config = getDeepSeekHarnessConfig();
+        const config = getHarnessDirectConfig();
         if (!config.url) return NextResponse.json({ data: { ok: false, reason: "未配置" } }, { headers: { "x-request-id": requestId } });
         const started = Date.now();
         try {
