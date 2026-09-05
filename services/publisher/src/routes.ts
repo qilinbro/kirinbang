@@ -248,25 +248,36 @@ router.get(
         comments: note.comments_count ?? note.commentCount ?? 0,
         readCount: note.view_count,
         xsecToken: note.xsec_token || '',
+        type: note.type || 'normal',
+        cover: note.cover?.url_default || note.cover?.url || '',
       }));
       res.json({ success: true, data });
       return;
     }
     const result = await shipinhaoService.getPostList(account.cookies, { pageNo: page || 1, pageSize: 20 });
     const list: any[] = result?.list ?? [];
-    const data = list.map((work) => ({
-      id: work.objectId || '',
-      title:
-        work.desc?.objectDesc?.description ||
-        work.desc?.description ||
-        (typeof work.desc === 'string' ? work.desc : '') ||
-        '视频号作品',
-      time: work.createTime ? new Date(work.createTime * 1000).toISOString() : undefined,
-      likes: work.likeCount ?? 0,
-      comments: work.commentCount ?? 0,
-      readCount: work.readCount,
-      forwardCount: work.forwardCount,
-    }));
+    const data = list.map((work) => {
+      const media = work.desc?.media?.[0] || {};
+      return {
+        id: work.objectId || '',
+        title:
+          work.desc?.objectDesc?.description ||
+          work.desc?.description ||
+          (typeof work.desc === 'string' ? work.desc : '') ||
+          '视频号作品',
+        time: work.createTime ? new Date(work.createTime * 1000).toISOString() : undefined,
+        likes: work.likeCount ?? 0,
+        comments: work.commentCount ?? 0,
+        readCount: work.readCount,
+        forwardCount: work.forwardCount ?? 0,
+        favCount: work.favCount ?? 0,
+        videoUrl: media.url || '',
+        cover: media.thumbUrl || media.coverUrl || '',
+        duration: media.videoPlayLen,
+        width: media.width,
+        height: media.height,
+      };
+    });
     res.json({ success: true, data });
   }),
 );

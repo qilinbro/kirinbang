@@ -111,3 +111,20 @@ a.button{height:38px;padding:0 16px;border-radius:6px;background:#edf3ef;color:#
 .channel-summary span{color:var(--muted);font-size:11px}
 .notice{background:#f1f7f2;padding:10px 14px;border-radius:6px;color:#5b7564;font-size:11px;line-height:1.7;margin-bottom:14px}
 @media(max-width:1100px){.creation-layout{grid-template-columns:1fr}.creation-canvas{position:static}.schedule-controls{grid-template-columns:1fr 1fr}.two-col{grid-template-columns:1fr}}
+
+/* ===== 作品详情弹窗（视频播放/封面/数据） ===== */
+.work-row .work-main{display:grid;gap:4px;flex:1;min-width:0}
+.work-modal{position:fixed;inset:0;background:#17211bcc;display:grid;place-items:center;z-index:30;padding:24px}
+.work-dialog{width:min(680px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:10px;padding:22px;position:relative;box-shadow:0 24px 60px #17211b33}
+.work-modal-close{position:absolute;right:16px;top:12px;border:0;background:transparent;color:#9aa69e;font-size:26px;cursor:pointer}
+.work-dialog h2{margin:2px 34px 14px 0;font-size:16px;line-height:1.5}
+.work-media{background:#151719;border-radius:8px;overflow:hidden;display:grid;place-items:center;min-height:200px}
+.work-media video,.work-media img{display:block;width:100%;max-height:430px;object-fit:contain;background:#151719}
+.work-stat-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:16px 0 4px}
+.work-stat-grid>div{background:#f6f8f6;border-radius:6px;padding:10px 8px;display:grid;gap:5px;text-align:center}
+.work-stat-grid small{color:var(--muted);font-size:9px}
+.work-stat-grid strong{font-size:15px}
+.work-modal-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #edf1ee;padding-top:14px;margin-top:8px}
+.work-modal-foot small{color:var(--muted);font-size:10px}
+.work-modal-foot>div{display:flex;gap:8px}
+a.table-button{text-decoration:none;display:inline-flex;align-items:center}
