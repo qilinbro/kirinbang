@@ -185,6 +185,22 @@ router.post(
     const service = getService(account.platform);
     const valid = await service.checkLoginStatus(account.cookies);
     accountStore.updateStatus(account.id, valid ? 'usable' : 'expired');
+    // 校验通过时顺带刷新账号公开信息（昵称/头像/粉丝数），补全绑定时可能缺失的字段
+    if (valid) {
+      try {
+        const info = await service.getUserInfo(account.cookies);
+        if (info && (info.nickname || info.authorId)) {
+          accountStore.updateProfile(account.id, {
+            nickname: info.nickname || account.nickname,
+            avatar: info.avatar || account.avatar,
+            fansCount: info.fansCount ?? account.fansCount,
+            uid: info.authorId || account.uid,
+          });
+        }
+      } catch (error) {
+        console.log('[check] 刷新账号信息失败（不影响登录态判定）:', error instanceof Error ? error.message : error);
+      }
+    }
     res.json({ success: true, data: { valid } });
   }),
 );

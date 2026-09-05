@@ -17,6 +17,7 @@ import { CommonUtils, CookieLike, CookieToString } from './commonUtils';
 import { FileUtils, getFileContent } from './fileUtils';
 import { RetryWhile } from './retry';
 import requestNet from '../adapters/http';
+import { xhsSigner } from '../adapters/xhsSigner';
 import { CONFIG } from '../config';
 
 export type XHSPlatformSettingType = {
@@ -67,9 +68,16 @@ export class XiaohongshuService {
   private fileBlockSize = 5242880;
   private callback?: (progress: number, msg?: string) => void;
 
-  /** 获取用户信息 */
+  /** 获取用户信息（接口已强制验签，需携带 X-s/X-t） */
   async getUserInfo(cookies: CookieLike[]) {
     const cookieString = CookieToString(cookies);
+    const cookie_a1 = this.extractCookieA1(cookies);
+    if (!cookie_a1) throw new Error('缺少 a1 cookie，无法验签');
+
+    const reverseRes: any = await this.getReverseResult({
+      url: '/api/sns/web/v2/user/me',
+      a1: cookie_a1,
+    });
 
     const userInfo = await this.makeRequest(
       this.getUserInfoUrl,
@@ -78,6 +86,10 @@ export class XiaohongshuService {
         headers: {
           Cookie: cookieString,
           Referer: this.loginUrl,
+          Origin: this.loginUrl,
+          'X-S': reverseRes['X-s'],
+          'X-T': reverseRes['X-t'],
+          userAgent: this.defaultUserAgent,
         },
       },
       '',
@@ -833,10 +845,20 @@ export class XiaohongshuService {
 
   /**
    * 获取小红书 X-s|X-t 验签。
-   * 注意：依赖 CONFIG.signServerUrl 指定的远程签名服务（AiToEarn 原版行为），
-   * 生产环境建议自建。服务不可用时相关接口（发布/看板/搜索）会失败。
+   * 优先本地签名（Playwright 页面内执行 window._webmsxyw，稳定可控）；
+   * 本地失败时回退 CONFIG.signServerUrl 远程服务（如有配置）。
    */
-  getReverseResult(args: any): Promise<any> {
+  async getReverseResult(args: any): Promise<any> {
+    const a1: string = args?.a1 || '';
+    if (a1) {
+      try {
+        const local = await xhsSigner.sign(args.url, args.data ?? null, a1);
+        return local;
+      } catch (error) {
+        console.log('[xhs] 本地签名失败，回退远程验签服务:', error instanceof Error ? error.message : error);
+      }
+    }
+    if (!CONFIG.signServerUrl) throw new Error('无可用验签方式（本地签名失败且未配置远程验签服务）');
     return requestNet({
       url: CONFIG.signServerUrl,
       method: 'POST',
