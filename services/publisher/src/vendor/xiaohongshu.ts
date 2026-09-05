@@ -219,6 +219,7 @@ export class XiaohongshuService {
   /** 通用请求方法 */
   private async makeRequest(url: string, options: any, proxy: string): Promise<any> {
     const res = await requestNet({
+
       url,
       method: options.method,
       headers: options.headers,
@@ -232,6 +233,8 @@ export class XiaohongshuService {
   /** 文本响应专用请求方法（返回原始字符串，用于 XML 应答的分片接口） */
   private async makeTextRequest(url: string, options: any): Promise<any> {
     const res = await requestNet({
+      proxy: this.accountProxy || '',
+
       url,
       method: options.method,
       headers: options.headers,
@@ -287,6 +290,7 @@ export class XiaohongshuService {
     proxy: string,
   ): Promise<any> {
     const res = await requestNet({
+
       url,
       method: 'PUT',
       headers,
@@ -863,6 +867,8 @@ export class XiaohongshuService {
     }
     if (!CONFIG.signServerUrl) throw new Error('无可用验签方式（本地签名失败且未配置远程验签服务）');
     return requestNet({
+      proxy: this.accountProxy || '',
+
       url: CONFIG.signServerUrl,
       method: 'POST',
       headers: {
@@ -876,6 +882,8 @@ export class XiaohongshuService {
   // 获取话题数据
   async getTopics({ keyword, cookies }: { keyword: string; cookies: CookieLike[] }) {
     return await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://edith.xiaohongshu.com/web_api/sns/v1/search/topic`,
       method: 'POST',
       headers: {
@@ -901,6 +909,8 @@ export class XiaohongshuService {
     cookies: CookieLike[];
   }) {
     return await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: 'https://edith.xiaohongshu.com/web_api/sns/v1/local/poi/creator/search',
       headers: {
         cookie: CookieToString(params.cookies),
@@ -921,6 +931,8 @@ export class XiaohongshuService {
   // 获取@用户列表
   async getUsers(cookies: CookieLike[], keyword: string, page: number) {
     return await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://edith.xiaohongshu.com/web_api/sns/v1/search/user_info`,
       headers: {
         cookie: CookieToString(cookies),
@@ -944,6 +956,8 @@ export class XiaohongshuService {
     const url = `/web_api/sns/v5/creator/note/user/posted?tab=0&page=${page}`;
     const reverseRes: any = await this.getReverseResult({ url, a1: a1 || '' });
     return await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://edith.xiaohongshu.com${url}`,
       headers: {
         cookie,
@@ -969,6 +983,8 @@ export class XiaohongshuService {
       a1: this.extractCookieA1(cookies) || '',
     });
     return await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://edith.xiaohongshu.com${url}`,
       headers: {
         cookie: CookieToString(cookies),
@@ -992,6 +1008,8 @@ export class XiaohongshuService {
       data: body,
     });
     return await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://edith.xiaohongshu.com${url}`,
       headers: {
         cookie: CookieToString(cookies),
@@ -1016,6 +1034,8 @@ export class XiaohongshuService {
       data: body,
     });
     return await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://edith.xiaohongshu.com${url}`,
       headers: {
         cookie: CookieToString(cookies),
@@ -1050,6 +1070,8 @@ export class XiaohongshuService {
       data: body,
     });
     return await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://edith.xiaohongshu.com${url}`,
       headers: {
         cookie: CookieToString(cookies),

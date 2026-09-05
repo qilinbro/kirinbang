@@ -244,6 +244,7 @@ export class ShipinhaoService {
   /** 通用请求方法 */
   private async makeRequest(url: string, options: any, proxy: string): Promise<any> {
     const res = await requestNet({
+
       url,
       method: options.method,
       headers: options.headers,
@@ -262,6 +263,7 @@ export class ShipinhaoService {
     proxy: string,
   ): Promise<any> {
     const res = await requestNet({
+
       url,
       method: 'PUT',
       isFile: true,
@@ -883,6 +885,8 @@ export class ShipinhaoService {
     pageInfo: { pageNo: number; pageSize: number },
   ) {
     const res = await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://channels.weixin.qq.com/cgi-bin/mmfinderassistant-bin/post/post_list`,
       headers: {
         cookie: CookieToString(cookies),
@@ -910,6 +914,8 @@ export class ShipinhaoService {
   /** 获取评论列表 */
   async getCommentList(cookies: CookieLike[], exportId: string) {
     const res = await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://channels.weixin.qq.com/micro/interaction/cgi-bin/mmfinderassistant-bin/comment/comment_list`,
       headers: {
         cookie: CookieToString(cookies),
@@ -940,6 +946,8 @@ export class ShipinhaoService {
     comment: Partial<{ commentId: string; replyCommentId: string }> = {},
   ) {
     const res = await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://channels.weixin.qq.com/micro/interaction/cgi-bin/mmfinderassistant-bin/comment/create_comment`,
       headers: {
         cookie: CookieToString(cookies),
@@ -967,6 +975,8 @@ export class ShipinhaoService {
   /** 获取@用户列表 */
   async getUsers(cookies: CookieLike[], keyword: string, page: number) {
     const res = await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://channels.weixin.qq.com/cgi-bin/mmfinderassistant-bin/helper/helper_search_finder_account`,
       headers: {
         cookie: CookieToString(cookies),
@@ -985,6 +995,8 @@ export class ShipinhaoService {
   /** 获取合集列表 */
   async getMixList(cookies: CookieLike[]) {
     const res = await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://channels.weixin.qq.com/cgi-bin/mmfinderassistant-bin/collection/get_collection_list`,
       headers: {
         cookie: CookieToString(cookies),
@@ -1001,6 +1013,8 @@ export class ShipinhaoService {
   /** 获取活动列表 */
   async getActivityList(cookies: CookieLike[], query: string) {
     const res = await requestNet<any>({
+      proxy: this.accountProxy || '',
+
       url: `https://channels.weixin.qq.com/cgi-bin/mmfinderassistant-bin/post/post_search_event`,
       headers: {
         cookie: CookieToString(cookies),

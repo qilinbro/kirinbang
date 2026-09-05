@@ -135,6 +135,7 @@ export class DouyinService {
   /** 话题检索（发布时带话题用） */
   async getTopics(cookies: CookieLike[], keyword: string) {
     const res = await requestNet<any>({
+
       url: `https://creator.douyin.com/web/api/media/hotsearch/word/?keyword=${encodeURIComponent(keyword)}&need_suggest=0`,
       method: 'GET',
       headers: { Cookie: CookieToString(cookies), Referer: this.loginUrl },
@@ -145,6 +146,7 @@ export class DouyinService {
   /** 通用请求方法 */
   private async makeRequest(url: string, options: any, proxy: string): Promise<any> {
     const res = await requestNet({
+
       url,
       method: options.method,
       headers: { ...options.headers, userAgent: this.defaultUserAgent },

@@ -53,8 +53,9 @@ function requireAccount(req: Request, res: Response) {
 }
 
 /** 账号绑定的代理注入三个平台服务（空=直连） */
-function applyAccountProxy(account: { proxyId?: string }) {
+function applyAccountProxy(account: { platform?: string; proxyId?: string }) {
   const proxyUrl = proxyStore.urlOf(account.proxyId);
+  if (proxyUrl) console.log(`[proxy] ${account.platform || ''} 调用走代理 ${proxyUrl.split('@')[1] || ''}`);
   xiaohongshuService.setProxy(proxyUrl);
   shipinhaoService.setProxy(proxyUrl);
   douyinService.setProxy(proxyUrl);
@@ -592,6 +593,7 @@ router.post(
   wrap(async (req, res) => {
     const body = req.body || {};
     const actor = accountStore.get(body.actorAccountId);
+    if (actor) applyAccountProxy(actor);
     if (!actor) {
       res.status(404).json({ success: false, error: '执行账号不存在' });
       return;
