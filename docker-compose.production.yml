@@ -64,6 +64,15 @@ services:
       start_period: 20s
     networks: [backend]
 
+  video-gateway:
+    build:
+      context: ./services/video-gateway
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: ./services/video-gateway/.env
+    expose: ["8610"]
+    networks: [backend]
+
   media-downloader:
     build:
       context: ./services/media-downloader
@@ -137,6 +146,7 @@ services:
     environment:
       PUBLISHER_URL: http://publisher:8600
       PUBLISHER_INTERNAL_TOKEN: ${PUBLISHER_INTERNAL_TOKEN}
+      VIDEO_GATEWAY_URL: http://video-gateway:8610
     depends_on:
       migrate:
         condition: service_completed_successfully
