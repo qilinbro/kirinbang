@@ -143,7 +143,7 @@ export default function CreationPage() {
                 {items.length === 0 && !error ? (
                     <div className="panel"><div className="empty-state"><strong>暂无内容任务</strong><span>在上方创建第一条任务</span></div></div>
                 ) : items.map((item) => (
-                    <Link key={item.id} className="panel topic-item" href={`/creation/${item.id}`} style={{ display: "block" }}>
+                    <Link key={item.id} className="panel topic-item" href={`/workflow/${item.id}`} style={{ display: "block" }}>
                         <div className="topic-item-head">
                             <em className={"status-chip " + statusTone(item.status)}>{statusLabel(item.status)}</em>
                             <div className="mini-main">
@@ -155,7 +155,7 @@ export default function CreationPage() {
                                     · {formatDateTime(item.updatedAt)}
                                 </small>
                             </div>
-                            <span style={{ color: "#48745a", fontSize: 12, fontWeight: 700 }}>详情 →</span>
+                            <span style={{ color: "#3f6cb0", fontSize: 12, fontWeight: 700 }}>流水线 →</span>
                         </div>
                         <p className="topic-excerpt">{item.topicText}</p>
                     </Link>

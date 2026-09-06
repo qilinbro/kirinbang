@@ -10,7 +10,7 @@ import { getEnv } from "./lib/env";
 import { logger } from "./lib/logger";
 import { getRedis } from "./lib/redis";
 
-type PipelineJob = { taskJobId: string; contentTaskId: string; requestedBy?: string };
+type PipelineJob = { taskJobId: string; contentTaskId: string; requestedBy?: string; copyParams?: { style?: string; hookType?: string; lengthHint?: string } };
 type VideoJob = PipelineJob & { videoAssetId: string; personaId?: string; prompt?: string; seconds: number; size: string; model?: string };
 type PublishJob = PipelineJob & { publishTaskId: string };
 
@@ -24,11 +24,17 @@ async function runCopyGeneration(job: Job<PipelineJob>) {
     const task = await db.contentTask.findUnique({ where: { id: job.data.contentTaskId }, include: { persona: true, topic: true } });
     if (!task) throw new Error("CONTENT_TASK_NOT_FOUND");
     const personaHint = task.persona ? `。数字人人设：${task.persona.name}（定位：${task.persona.positioning || "未填写"}，风格：${task.persona.style || "自然口播"}），口播稿需符合该人设` : "";
+    // Workflow 文案节点的可调参数（不传时提示词与基线完全一致）
+    const STYLE_HINT: Record<string, string> = { professional: "语言风格：专业严谨，用数据与事实说话", casual: "语言风格：轻松口语化，像朋友聊天", sharp: "语言风格：犀利直接，观点鲜明敢下判断", friendly: "语言风格：亲切温和，多用第二人称拉近距离" };
+    const HOOK_HINT: Record<string, string> = { question: "开头采用提问式钩子，直击目标人群痛点", story: "开头采用真实小故事切入，营造代入感", conflict: "开头采用反常识/冲突式钩子，制造认知张力", data: "开头采用具体数据或对比结果，建立可信度" };
+    const LENGTH_HINT: Record<string, string> = { "15s": "口播稿目标时长 15 秒（约 60-80 字），只讲一个点", "30s": "口播稿目标时长 30 秒（约 130-160 字）", "60s": "口播稿目标时长 60 秒（约 260-320 字），结构完整" };
+    const params = job.data.copyParams || {};
+    const paramHint = [STYLE_HINT[params.style || ""], HOOK_HINT[params.hookType || ""], LENGTH_HINT[params.lengthHint || ""]].filter(Boolean).join("；");
     const endpoint = env.LLM_BASE_URL.replace(/\/$/, "") + "/chat/completions";
     const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: "Bearer " + env.LLM_API_KEY },
-        body: JSON.stringify({ model: env.LLM_MODEL, temperature: 0.7, response_format: { type: "json_object" }, messages: [{ role: "system", content: "你是中文内容运营编辑。只返回 JSON，字段必须包含 title、body、hashtags、hook、spoken_script（口播稿，若涉及数字人则用于视频生成）。" }, { role: "user", content: "请围绕以下选题生成内容包。选题：" + task.topicText + "。目标平台：" + task.platforms.join(",") + personaHint }] }),
+        body: JSON.stringify({ model: env.LLM_MODEL, temperature: 0.7, response_format: { type: "json_object" }, messages: [{ role: "system", content: "你是中文内容运营编辑。只返回 JSON，字段必须包含 title、body、hashtags、hook、spoken_script（口播稿，若涉及数字人则用于视频生成）。" }, { role: "user", content: "请围绕以下选题生成内容包。选题：" + task.topicText + "。目标平台：" + task.platforms.join(",") + personaHint + (paramHint ? "。" + paramHint : "") }] }),
         signal: AbortSignal.timeout(120000),
     });
     if (!response.ok) throw new Error("LLM_HTTP_" + response.status);

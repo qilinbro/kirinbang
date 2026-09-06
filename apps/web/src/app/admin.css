@@ -157,3 +157,43 @@ a.table-button{text-decoration:none;display:inline-flex;align-items:center}
 .egress-banner.warn{border-color:#e6d5b8;background:#fbf5e8}
 .egress-banner.warn b{color:#9a6d1f}
 .browser-login-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.login-provider{min-height:70px;padding:12px 14px;border:1px solid var(--line);border-radius:7px;background:#fff;display:grid;gap:5px;text-align:left;cursor:pointer}.login-provider:hover:not(:disabled){border-color:#7ca089;background:#f7faf8}.login-provider strong{font-size:12px}.login-provider small{color:var(--muted);font-size:10px}.login-provider:disabled{opacity:.55;cursor:default}.login-provider.douyin{border-left:3px solid #222}.login-provider.doubao{border-left:3px solid #5680d8}.login-provider.yuanbao{border-left:3px solid #d19a35}.login-waiting{margin-bottom:14px;padding:10px 12px;border-radius:6px;background:#edf4ef;color:#477159;font-size:11px}@media(max-width:800px){.browser-login-row{grid-template-columns:1fr}}
+
+/* ---- Workflow 节点式流水线 ---- */
+.workflow-wrap{height:320px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe}
+.wf-node{width:176px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;display:flex;flex-direction:column;gap:6px;cursor:pointer;box-shadow:0 1px 2px rgba(35,52,40,.05);transition:border-color .15s,box-shadow .15s}
+.wf-node:hover{border-color:#8fae9d}
+.wf-node.selected{border-color:#3f6cb0;box-shadow:0 0 0 3px rgba(63,108,176,.14)}
+.wf-node[data-state=DISABLED]{border-style:dashed;background:#f6f7f9;color:var(--muted)}
+.wf-node[data-state=RUNNING]{border-color:#4d7fc1}
+.wf-node[data-state=SUCCESS]{border-color:#8fc3a4}
+.wf-node[data-state=FAILED]{border-color:#d98a80}
+.wf-node[data-state=NEED_REVIEW]{border-color:#d9b36c}
+.wf-node-head{display:flex;align-items:center;gap:8px}
+.wf-node-head strong{font-size:13px}
+.wf-node-icon{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;background:#eef3f0;color:#48745a;flex:none}
+.wf-node[data-state=RUNNING] .wf-node-icon{background:#e9f0fb;color:#3f6cb0}
+.wf-node[data-state=SUCCESS] .wf-node-icon{background:#e9f5ee;color:#48745a}
+.wf-node[data-state=FAILED] .wf-node-icon{background:#faecea;color:#b4584c}
+.wf-node[data-state=NEED_REVIEW] .wf-node-icon{background:#f8f1e0;color:#9a6d1f}
+.wf-node[data-state=DISABLED] .wf-node-icon{background:#f0f1f3;color:#9aa3ad}
+.wf-node-summary{font-size:11px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.wf-node[data-state=DISABLED] .wf-node-summary{color:var(--muted)}
+.wf-node-hint{font-size:10px;color:var(--muted)}
+.wf-spin{display:inline-block;width:8px;height:8px;margin-right:4px;border:2px solid #9db8d8;border-top-color:#3f6cb0;border-radius:50%;animation:wf-rotate .8s linear infinite;vertical-align:-1px}
+@keyframes wf-rotate{to{transform:rotate(360deg)}}
+.wf-drawer{align-self:start;display:flex;flex-direction:column;min-height:420px;max-height:70vh;overflow:auto}
+.wf-drawer-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.wf-drawer-head p{margin:4px 0 0;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.wf-tabs{display:flex;gap:6px;margin:12px 0}
+.wf-drawer-body{flex:1}
+.wf-main{min-width:0}
+.wf-params{margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:8px;background:#fbfcfe}
+.wf-chip-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.wf-text{margin:4px 0;font-size:12.5px;color:var(--ink)}
+.wf-text.pre{white-space:pre-wrap;max-height:220px;overflow:auto}
+.wf-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.wf-review-video{width:100%;max-width:320px;border-radius:8px;display:block;margin-bottom:8px}
+.wf-video-item{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}
+.wf-video-item video{width:100%;max-width:300px;border-radius:8px}
+.wf-output .field-label:first-child{margin-top:0}
+@media(max-width:900px){.workflow-wrap{height:260px}}

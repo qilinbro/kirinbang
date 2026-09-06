@@ -39,6 +39,7 @@ const PAGE_TITLES: Array<[string, string]> = [
     ["/dashboard", "总览"],
     ["/topics", "选题库"],
     ["/creation", "内容任务"],
+    ["/workflow", "生产流水线"],
     ["/review", "内容审核"],
     ["/publishing", "定时发布"],
     ["/personas", "数字人工厂"],

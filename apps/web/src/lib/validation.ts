@@ -57,8 +57,18 @@ export const updateContentTaskSchema = z.object({
     body: z.string().max(20000).optional(),
     hashtags: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
     personaId: z.string().uuid().nullable().optional(),
+    topicId: z.string().uuid().nullable().optional(),
+    topicText: z.string().trim().min(2).max(2000).optional(),
+    platforms: z.array(z.string().trim().min(1).max(50)).min(1).max(10).optional(),
     action: z.enum(["submit-review", "approve", "reject"]).optional(),
     reason: z.string().trim().max(500).optional(),
+});
+
+/** 文案生成参数（Workflow 文案节点暴露的可调项） */
+export const generateCopySchema = z.object({
+    style: z.enum(["professional", "casual", "sharp", "friendly"]).optional(),
+    hookType: z.enum(["question", "story", "conflict", "data"]).optional(),
+    lengthHint: z.enum(["15s", "30s", "60s"]).optional(),
 });
 
 export const generateVideoSchema = z.object({
