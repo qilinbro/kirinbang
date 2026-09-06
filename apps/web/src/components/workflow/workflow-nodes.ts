@@ -112,6 +112,21 @@ export function hasActiveWork(task: WorkflowTask): boolean {
     return task.status === "COPY_GENERATING" || task.status === "VIDEO_GENERATING" || task.jobs.some((job) => job.status === "QUEUED" || job.status === "RUNNING");
 }
 
+/** 列表页轻量进度条：从任务状态 + 最近 job 推导 5 个关键节点的 tone（数据取自列表接口的浅 include） */
+const STATUS_ORDER = ["DRAFT", "COPY_GENERATING", "COPY_READY", "VIDEO_GENERATING", "VIDEO_READY", "IN_REVIEW", "APPROVED", "PUBLISHED"];
+
+export function miniProgress(item: { status: string; jobs?: Array<{ type: string; status: string }> }): Array<{ label: string; tone: "gray" | "green" | "orange" | "red" | "blue" }> {
+    const failedType: number = item.status === "FAILED" ? (item.jobs?.[0]?.type === "COPY_GENERATION" ? 1 : item.jobs?.[0]?.type === "VIDEO_GENERATION" ? 2 : item.jobs?.[0]?.type === "PUBLISH" ? 4 : 1) : -1;
+    const idx = STATUS_ORDER.indexOf(item.status);
+    const done = (stage: number) => idx >= stage;
+    return [
+        { label: "选题", tone: "green" },
+        { label: "文案", tone: failedType === 1 ? "red" : done(2) ? "green" : idx === 1 ? "blue" : "gray" },
+        { label: "视频", tone: failedType === 2 ? "red" : done(4) ? "green" : idx === 3 ? "blue" : "gray" },
+        { label: "审核", tone: failedType === 3 ? "red" : done(6) ? "green" : done(5) ? "orange" : "gray" },        { label: "发布", tone: failedType === 4 ? "red" : done(7) ? "green" : "gray" },
+    ];
+}
+
 export const JOB_TYPE_LABEL: Record<string, string> = { COPY_GENERATION: "文案生成", VIDEO_GENERATION: "视频生成", PUBLISH: "发布", METRICS_COLLECTION: "数据回采" };
 export const JOB_STATUS_TONE: Record<string, string> = { QUEUED: "gray", RUNNING: "blue", SUCCEEDED: "green", FAILED: "red", CANCELLED: "gray" };
 

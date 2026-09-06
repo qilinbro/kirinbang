@@ -44,8 +44,7 @@ export default function WorkflowPage() {
                     </p>
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
-                    <Link className="button" href={`/creation/${task.id}`}>经典视图</Link>
-                    <Link className="button" href="/creation">← 列表</Link>
+                    <Link className="button" href="/workflow">← 流水线列表</Link>
                 </div>
             </div>
 

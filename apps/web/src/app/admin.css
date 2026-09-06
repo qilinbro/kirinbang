@@ -197,3 +197,15 @@ a.table-button{text-decoration:none;display:inline-flex;align-items:center}
 .wf-video-item video{width:100%;max-width:300px;border-radius:8px}
 .wf-output .field-label:first-child{margin-top:0}
 @media(max-width:900px){.workflow-wrap{height:260px}}
+
+/* ---- Workflow 列表进度条 / 线索抽屉跟进 ---- */
+.wf-progress{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.wf-progress-step{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.wf-lead-row{width:100%;text-align:left;cursor:pointer;background:transparent;border:none;padding:8px 4px;font:inherit}
+.wf-lead-row.on{background:#eef4f0;border-radius:6px}
+.wf-lead-toggle{color:#3f6cb0;font-size:11px;font-weight:700}
+.wf-lead-detail{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe}
+.wf-chat{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto;padding:4px 2px}
+.wf-bubble{max-width:82%;padding:7px 10px;border-radius:10px;font-size:12px;white-space:pre-wrap}
+.wf-bubble.in{align-self:flex-start;background:#eef1ee;color:var(--ink);border-bottom-left-radius:2px}
+.wf-bubble.out{align-self:flex-end;background:#dce8f7;color:#2c4d7c;border-bottom-right-radius:2px}

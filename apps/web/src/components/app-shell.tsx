@@ -13,6 +13,7 @@ type NavBadge = { review?: number; scheduled?: number; leads?: number };
 const NAV: Array<{ group: string; items: Array<{ href: string; label: string; icon: ReactNode; badge?: keyof NavBadge }> }> = [
     { group: "", items: [{ href: "/dashboard", label: "总览", icon: "▦" }] },
     { group: "AI 工具", items: [{ href: "/deepseek-harness", label: "麒麟帮 AI 工作台", icon: <Bot size={18} aria-hidden="true" /> }] },
+    { group: "生产流水线", items: [{ href: "/workflow", label: "流水线工作台", icon: "⛓" }] },
     {
         group: "内容中心",
         items: [
